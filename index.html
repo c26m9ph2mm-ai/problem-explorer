@@ -314,6 +314,24 @@
   .b-more:hover { border-color: var(--fg-muted); color: var(--fg); background: #f8f9fb; }
   .b-none { font-size: 13px; color: var(--fg-dim); }
 
+  /* Buy Balance */
+  .buy { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; max-width: 980px; margin: 0 auto; align-items: start; }
+  .buy-side { display: flex; flex-direction: column; gap: 18px; }
+  .buy-card { background: #fff; border: 1px solid #e4e7eb; border-radius: 14px; padding: 22px 24px; }
+  .buy-main { background: var(--sol-bg); border-color: var(--sol-accent); }
+  .buy-kicker, .buy-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sol-ink); }
+  .buy h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 2px 0 10px; }
+  .buy h3 { font-size: 17px; font-weight: 700; margin: 0 0 8px; }
+  .buy p { font-size: 14.5px; line-height: 1.55; color: var(--fg-muted); margin: 0 0 10px; }
+  .buy ul { margin: 0 0 12px 20px; font-size: 14.5px; line-height: 1.6; color: var(--fg); }
+  .buy a:not(.btn) { color: var(--sol-ink); font-weight: 600; word-break: break-word; }
+  .buy-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; font-size: 14px; color: var(--fg-muted); }
+  .buy-price .amount { font-size: 30px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
+  .buy p.buy-fine { font-size: 13px; color: var(--fg-dim); }
+  .buy-cta, .buy-cta:hover { display: inline-block; text-decoration: none; margin-top: 6px; background: var(--sol-ink); border-color: var(--sol-ink); color: #fff; }
+  .buy p.buy-label { margin: 14px 0 4px; color: var(--sol-ink); }
+  @media (max-width: 760px) { .buy { grid-template-columns: 1fr; } }
+
   /* Print layout for "Download as PDF" */
   #print-root { display: none; }
   @media print {
@@ -503,6 +521,7 @@
     <button class="tab" data-view="basket">Balance Board <span class="badge" id="tab-n-basket">0</span></button>
     <button class="tab" data-view="problems">Problem cards <span class="badge" id="tab-n-problems"></span></button>
     <button class="tab" data-view="solutions">Solution cards <span class="badge" id="tab-n-solutions"></span></button>
+    <button class="tab" data-view="buy">Buy Balance</button>
   </nav>
 </header>
 
@@ -543,6 +562,43 @@
     </div>
     <div class="step step-2">Step 2 · Pick problem cards and attach solution cards</div>
     <div id="basket"></div>
+  </section>
+  <section id="view-buy" hidden>
+    <div class="buy">
+      <div class="buy-card buy-main">
+        <div class="buy-kicker">The physical card game</div>
+        <h2>Buy Balance</h2>
+        <p>To buy a Balance kit, write to us at
+          <a href="mailto:ssi.lab.iitg@gmail.com?subject=Balance%20kit%20order">ssi.lab.iitg@gmail.com</a> with these details:</p>
+        <ul>
+          <li>Name</li>
+          <li>Shipping address (within India)</li>
+          <li>Mobile number</li>
+        </ul>
+        <div class="buy-price"><span class="amount">INR 2500</span>
+          <span>per Balance kit · MRP including shipping</span></div>
+        <p class="buy-fine">Online payment details will be shared as soon as the kit is ready to be shipped.</p>
+        <a class="btn on buy-cta" href="mailto:ssi.lab.iitg@gmail.com?subject=Balance%20kit%20order">Email to order</a>
+      </div>
+      <div class="buy-side">
+        <div class="buy-card">
+          <h3>Bulk purchase</h3>
+          <p>For orders of more than 50 kits, a 5% discount is offered. Shipping costs are then charged at actual.</p>
+        </div>
+        <div class="buy-card">
+          <h3>Training programmes</h3>
+          <p>To book a corporate or educational training programme on how to use Balance, write to
+            <a href="mailto:sharmistha@iitg.ac.in">sharmistha@iitg.ac.in</a> or
+            <a href="mailto:pankajupadhyay@iitg.ac.in">pankajupadhyay@iitg.ac.in</a>.</p>
+          <p class="buy-label">Training on</p>
+          <ul>
+            <li>Utilizing Balance for effective brainstorming in cross-disciplinary corporate teams</li>
+            <li>Integrating lifecycle assessment with Balance-based ideation techniques</li>
+            <li>Design for sustainability</li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -673,9 +729,9 @@
   // ---------- Views ----------
   function setView(view) {
     state.view = view;
-    ['problems', 'solutions', 'basket'].forEach(v => { $('view-' + v).hidden = v !== view; });
+    ['problems', 'solutions', 'basket', 'buy'].forEach(v => { $('view-' + v).hidden = v !== view; });
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
-    $('search').parentElement.style.visibility = view === 'basket' ? 'hidden' : '';
+    $('search').parentElement.style.visibility = (view === 'basket' || view === 'buy') ? 'hidden' : '';
     render();
     window.scrollTo(0, 0);
   }
@@ -684,6 +740,7 @@
   function render() {
     if (state.view === 'problems') renderProblems();
     else if (state.view === 'solutions') renderSolutions();
+    else if (state.view === 'buy') $('counter').textContent = '';
     else renderBasket();
   }
 
@@ -1159,7 +1216,7 @@
   function openFromHash() {
     const h = location.hash.replace('#', '');
     if (h === 'board') setView('basket');
-    else if (h === 'solutions' || h === 'basket') setView(h);
+    else if (h === 'solutions' || h === 'basket' || h === 'buy') setView(h);
     else if (P_BY[h]) openModal(h);
     else if (S_BY[h]) openSolution(h);
   }

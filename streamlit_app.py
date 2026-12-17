@@ -331,7 +331,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-VIEWS = ["Balance Board", "Problem cards", "Solution cards"]
+VIEWS = ["Balance Board", "Problem cards", "Solution cards", "Buy Balance"]
 if "goto_view" in st.session_state:
     st.session_state.view = st.session_state.pop("goto_view")
 view = st.radio(
@@ -496,6 +496,41 @@ elif view == "Balance Board":
     if st.button("+ Add more problem cards", key="add_more", width="stretch"):
         st.session_state.goto_view = "Problem cards"
         st.rerun()
+
+elif view == "Buy Balance":
+    b_main, b_side = st.columns([1.15, 1], gap="large")
+    with b_main:
+        st.markdown(
+            """
+## Buy Balance
+To buy a Balance kit, write to us at [ssi.lab.iitg@gmail.com](mailto:ssi.lab.iitg@gmail.com) with these details:
+
+- Name
+- Shipping address (within India)
+- Mobile number
+
+### INR 2500
+per Balance kit · MRP including shipping
+"""
+        )
+        st.caption("Online payment details will be shared as soon as the kit is ready to be shipped.")
+    with b_side:
+        st.markdown(
+            """
+#### Bulk purchase
+For orders of more than 50 kits, a 5% discount is offered. Shipping costs are then charged at actual.
+
+#### Training programmes
+To book a corporate or educational training programme on how to use Balance, write to
+[sharmistha@iitg.ac.in](mailto:sharmistha@iitg.ac.in) or [pankajupadhyay@iitg.ac.in](mailto:pankajupadhyay@iitg.ac.in).
+
+**Training on**
+
+- Utilizing Balance for effective brainstorming in cross-disciplinary corporate teams
+- Integrating lifecycle assessment with Balance-based ideation techniques
+- Design for sustainability
+"""
+        )
 
 elif st.session_state.current is None:
     # --- GRID VIEW ---
