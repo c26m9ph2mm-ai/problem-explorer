@@ -13,6 +13,7 @@ st.set_page_config(
 
 DATA_PATH = Path(__file__).parent / "data.json"
 PROBLEMS = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+CARDS_DIR = Path(__file__).parent / "cards"  # card artwork, one image per problem number
 
 CATEGORIES = [
     "All",
@@ -58,6 +59,10 @@ h1, h2, h3, h4, h5, h6, p, li, span, div { color: var(--fg); }
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.card-meta {
+  background: var(--cat-bg); border: 1px solid var(--cat-accent); border-radius: 10px;
+  padding: 10px 12px; margin: -6px 0 8px; display: flex; flex-direction: column; gap: 8px; min-height: 84px;
 }
 .card-num { font-size: 11px; color: var(--cat-ink, var(--dim)); opacity: 0.7; font-weight: 600; letter-spacing: 0.1em; }
 .card-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
@@ -238,15 +243,11 @@ if st.session_state.current is None:
                 cols = st.columns(cols_per_row, gap="small")
                 for ci, p in enumerate(group[row_start : row_start + cols_per_row]):
                     with cols[ci]:
+                        st.image(str(CARDS_DIR / f"{p['num']}.webp"), use_container_width=True)
                         st.markdown(
-                            f"""
-<div class="card" style="{cat_vars(p['category'])}">
-  <div class="card-num">№ {p['num']}</div>
-  <div class="card-title">{p['title']}</div>
-  <div class="card-example">{p['example']}</div>
-  <div class="card-category">{p['category']}</div>
-</div>
-                            """,
+                            f"""<div class="card-meta" style="{cat_vars(p['category'])}">
+<div class="card-example">{p['example']}</div>
+<div class="card-category">{p['category']}</div></div>""",
                             unsafe_allow_html=True,
                         )
                         if st.button("Read  →", key=f"open_{p['num']}", use_container_width=True):
@@ -302,7 +303,10 @@ else:
     st.markdown("<hr style='margin:16px 0 8px;border-color:#e4e7eb'>", unsafe_allow_html=True)
 
     cv = cat_vars(p["category"])
-    st.markdown(
+    img_col, head_col = st.columns([1, 5])
+    with img_col:
+        st.image(str(CARDS_DIR / f"{p['num']}.webp"), use_container_width=True)
+    head_col.markdown(
         f"""
 <div class="detail-header" style="{cv};background:var(--cat-bg);border:1px solid var(--cat-accent);border-radius:12px;padding:18px 20px">
   <div class="detail-num">№ {p['num']}</div>
