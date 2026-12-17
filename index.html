@@ -3,17 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Problem Explorer — Sustainability & Social Innovation</title>
+<title>Balance — Problem Explorer</title>
 <style>
   :root {
     --bg: #ffffff;
-    --bg-alt: #ffffff;
     --bg-card: #fafbfc;
     --bg-hover: #f2f4f7;
     --fg: #1f2933;
     --fg-muted: #52606d;
     --fg-dim: #7b8794;
-    --accent: #6cbf9b;
     --accent-ink: #1f7a52;
     --border: #e4e7eb;
     --shadow: 0 10px 28px rgba(31,41,51,0.08);
@@ -21,9 +19,14 @@
     --cat-bg: #f5f7fa;
     --cat-accent: #cbd2d9;
     --cat-ink: #3e4c59;
+    /* Solution cards share one green family */
+    --sol-bg: #e8f6ee;
+    --sol-accent: #a6dcbf;
+    --sol-ink: #1f6e4a;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
 
   html, body {
     background: var(--bg);
@@ -34,17 +37,17 @@
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
   }
+  button { font-family: inherit; }
 
   header.top {
     position: sticky;
     top: 0;
     z-index: 10;
-    background: rgba(255,255,255,0.92);
+    background: rgba(255,255,255,0.94);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
-    padding: 18px 24px;
+    padding: 14px 24px 0;
   }
-
   .top-inner {
     max-width: 1400px;
     margin: 0 auto;
@@ -53,22 +56,14 @@
     gap: 24px;
     flex-wrap: wrap;
   }
-
-  h1 {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    flex: 0 0 auto;
-  }
-  h1 .accent { color: var(--accent-ink); }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; flex: 0 0 auto; }
+  h1 { display: flex; align-items: center; gap: 4px; }
+  h1 .brand { height: 26px; width: auto; display: block; }
+  h1 .accent { color: var(--accent-ink); font-weight: 600; }
   h1 .sub { color: var(--fg-muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
 
-  .search-wrap {
-    position: relative;
-    flex: 1 1 280px;
-    max-width: 500px;
-  }
-  .search-wrap input {
+  .search-wrap { position: relative; flex: 1 1 280px; max-width: 500px; }
+  .search-wrap input, .picker-search {
     width: 100%;
     padding: 10px 14px 10px 38px;
     background: var(--bg-card);
@@ -77,12 +72,8 @@
     color: var(--fg);
     font-size: 14px;
     font-family: inherit;
-    transition: border-color 0.15s;
   }
-  .search-wrap input:focus {
-    outline: none;
-    border-color: var(--accent);
-  }
+  .search-wrap input:focus, .picker-search:focus { outline: none; border-color: var(--sol-accent); }
   .search-wrap::before {
     content: "⌕";
     position: absolute;
@@ -92,60 +83,70 @@
     color: var(--fg-dim);
     font-size: 16px;
   }
+  .counter { font-size: 13px; color: var(--fg-muted); flex: 0 0 auto; }
 
-  .counter {
-    font-size: 13px;
-    color: var(--fg-muted);
-    flex: 0 0 auto;
-  }
-
-  main {
+  /* Tabs */
+  .tabs {
     max-width: 1400px;
-    margin: 0 auto;
-    padding: 24px;
-  }
-
-  .filter-bar {
+    margin: 12px auto 0;
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 24px;
+    gap: 4px;
   }
+  .tab {
+    padding: 9px 16px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--fg-muted);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab:hover { color: var(--fg); }
+  .tab.active { color: var(--fg); border-bottom-color: var(--fg); }
+  .tab[data-view="problems"].active { color: #9b3358; border-bottom-color: #f3b8cb; }
+  .tab[data-view="solutions"].active { color: var(--sol-ink); border-bottom-color: var(--sol-accent); }
+  .tab .badge {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    color: var(--fg-muted);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+  }
+  .tab .badge.has { background: var(--fg); color: #fff; }
 
+  main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+  footer.affiliations {
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+    padding: 28px 24px 36px;
+    text-align: center;
+  }
+  footer.affiliations img { width: 100%; max-width: 1000px; height: auto; }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
   .filter-chip {
     padding: 6px 14px;
     background: var(--cat-bg);
     border: 1px solid var(--cat-accent);
     border-radius: 999px;
     color: var(--cat-ink);
-    font-family: inherit;
     font-size: 13px;
     cursor: pointer;
-    transition: all 0.15s;
     user-select: none;
   }
-  .filter-chip:hover {
-    filter: brightness(0.97);
-    box-shadow: 0 0 0 1px var(--cat-accent);
-  }
-  .filter-chip.active {
-    background: var(--cat-accent);
-    color: var(--cat-ink);
-    border-color: var(--cat-ink);
-    font-weight: 600;
-  }
-  .filter-chip .count {
-    margin-left: 6px;
-    font-size: 11px;
-    opacity: 0.75;
-  }
+  .filter-chip:hover { filter: brightness(0.97); box-shadow: 0 0 0 1px var(--cat-accent); }
+  .filter-chip.active { background: var(--cat-accent); border-color: var(--cat-ink); font-weight: 600; }
+  .filter-chip .count { margin-left: 6px; font-size: 11px; opacity: 0.75; }
   .filter-chip .dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-right: 6px;
-    vertical-align: 1px;
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
   }
 
   .section { margin-bottom: 32px; }
@@ -159,86 +160,34 @@
     border-left: 5px solid var(--cat-accent);
     border-radius: 8px;
   }
-  .section-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--cat-ink);
-    letter-spacing: -0.01em;
-  }
-  .section-count {
-    font-size: 12px;
-    color: var(--cat-ink);
-    opacity: 0.75;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 16px;
-  }
+  .section-title { font-size: 15px; font-weight: 700; color: var(--cat-ink); letter-spacing: -0.01em; }
+  .section-count { font-size: 12px; color: var(--cat-ink); opacity: 0.75; }
+  .sol { --cat-bg: var(--sol-bg); --cat-accent: var(--sol-accent); --cat-ink: var(--sol-ink); }
 
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+
+  /* Card tiles: the illustrated card is the visual */
   .card {
     background: var(--cat-bg);
     border: 1px solid var(--cat-accent);
-    border-radius: 12px;
-    padding: 0;
-    cursor: pointer;
-    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    border-radius: 14px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
-    gap: 0;
-    position: relative;
-    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
   }
+  .card:hover { transform: translateY(-2px); border-color: var(--cat-ink); box-shadow: var(--shadow); }
+  .card.in-basket { border-color: var(--cat-ink); box-shadow: 0 0 0 2px var(--cat-accent); }
   .card-img {
     display: block;
     width: 100%;
-    aspect-ratio: 800 / 1104;
-    object-fit: cover;
-    object-position: top;
-    background: #fdf3f3;
+    aspect-ratio: 800 / 1108;
+    border-radius: 4.5% / 3.3%;
+    background: #fff;
+    cursor: pointer;
   }
-  .card-meta {
-    padding: 10px 14px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-    border-top: 1px solid var(--cat-accent);
-  }
-  .modal-card-img {
-    width: 104px;
-    flex-shrink: 0;
-    border-radius: 8px;
-    border: 1px solid var(--cat-accent);
-    aspect-ratio: 800 / 1104;
-    object-fit: cover;
-    object-position: top;
-    background: #fdf3f3;
-  }
-  .card:hover {
-    transform: translateY(-2px);
-    border-color: var(--cat-ink);
-    box-shadow: var(--shadow);
-  }
-  .card-num {
-    font-size: 11px;
-    color: var(--cat-ink);
-    opacity: 0.7;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-  }
-  .card-title {
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--fg);
-    letter-spacing: -0.01em;
-  }
-  .card-example {
-    font-size: 13px;
-    color: var(--fg-muted);
-    line-height: 1.5;
-    flex: 1;
-  }
+  .card-meta { padding: 10px 6px 4px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card-example { font-size: 13px; color: var(--fg-muted); line-height: 1.45; flex: 1; cursor: pointer; }
   .card-category {
     align-self: flex-start;
     font-size: 10.5px;
@@ -251,16 +200,75 @@
     letter-spacing: 0.05em;
   }
 
-  .no-results {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--fg-muted);
+  .btn {
+    padding: 8px 12px;
+    background: #fff;
+    border: 1px solid var(--cat-accent);
+    border-radius: 8px;
+    color: var(--cat-ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
   }
+  .btn:hover { background: var(--cat-bg); border-color: var(--cat-ink); }
+  .btn.on { background: var(--cat-accent); border-color: var(--cat-ink); }
+  .btn.plain { --cat-accent: var(--border); --cat-ink: var(--fg-muted); --cat-bg: var(--bg-hover); }
+  .btn.danger { --cat-accent: #f3b8cb; --cat-ink: #9b3358; --cat-bg: #fdeaf0; }
 
-  /* Modal */
+  .no-results, .empty { text-align: center; padding: 60px 20px; color: var(--fg-muted); }
+  .empty h2 { font-size: 18px; color: var(--fg); margin-bottom: 6px; }
+  .empty .btn { margin-top: 16px; }
+
+  /* Basket */
+  .basket-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    margin-bottom: 20px;
+  }
+  .basket-bar .summary { flex: 1; font-size: 14px; color: var(--fg-muted); }
+  .basket-bar .summary b { color: var(--fg); }
+  .b-item {
+    display: flex;
+    gap: 18px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background: var(--cat-bg);
+    border: 1px solid var(--cat-accent);
+    border-radius: 14px;
+  }
+  .b-problem { flex: 0 0 150px; }
+  .b-problem img { width: 100%; border-radius: 4.5% / 3.3%; display: block; cursor: pointer; background: #fff; }
+  .b-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .b-head { display: flex; align-items: flex-start; gap: 12px; }
+  .b-head-main { flex: 1; }
+  .b-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .b-desc { font-size: 13.5px; color: var(--fg-muted); }
+  .b-example { font-size: 13px; color: var(--cat-ink); }
+  .b-sol-box {
+    --cat-bg: var(--sol-bg); --cat-accent: var(--sol-accent); --cat-ink: var(--sol-ink);
+    background: #fff;
+    border: 1px dashed var(--sol-accent);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .b-sol-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .b-sol-label { flex: 1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sol-ink); }
+  .b-sols { display: flex; flex-wrap: wrap; gap: 10px; }
+  .b-sol { position: relative; width: 128px; }
+  .b-sol img { width: 100%; display: block; border-radius: 4.5% / 3.3%; cursor: pointer; }
+  .b-sol .x {
+    position: absolute; top: -7px; right: -7px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 1px solid var(--sol-ink); color: var(--sol-ink);
+    font-size: 12px; line-height: 1; cursor: pointer;
+  }
+  .b-sol .x:hover { background: var(--sol-ink); color: #fff; }
+  .b-none { font-size: 13px; color: var(--fg-dim); }
+
+  /* Modals */
   .modal-backdrop {
     position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
+    inset: 0;
     background: rgba(31,41,51,0.35);
     backdrop-filter: blur(4px);
     z-index: 100;
@@ -270,11 +278,9 @@
     padding: 40px 20px;
     overflow-y: auto;
   }
-  .modal-backdrop.open {
-    display: flex;
-  }
+  .modal-backdrop.open { display: flex; }
   .modal {
-    background: var(--bg-alt);
+    background: #fff;
     border: 1px solid var(--border);
     border-radius: 16px;
     max-width: 820px;
@@ -287,120 +293,54 @@
     flex-direction: column;
     max-height: calc(100vh - 80px);
   }
+  .modal.wide { max-width: 1100px; }
   @keyframes slide-in {
     from { transform: translateY(-20px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
   }
-
   .modal-header {
-    padding: 24px 28px 16px;
+    padding: 20px 28px 16px;
     background: var(--cat-bg);
     border-bottom: 1px solid var(--cat-accent);
     display: flex;
     align-items: flex-start;
     gap: 16px;
   }
+  .modal-card-img { width: 120px; flex-shrink: 0; border-radius: 4.5% / 3.3%; background: #fff; }
   .modal-header-main { flex: 1; }
-  .modal-num {
-    font-size: 12px;
-    color: var(--cat-ink);
-    opacity: 0.75;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    margin-bottom: 4px;
-  }
-  .modal-title {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin-bottom: 8px;
-  }
-  .modal-category {
-    display: inline-block;
-    font-size: 11px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--cat-accent);
-    color: var(--cat-ink);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
+  .modal-num { font-size: 12px; color: var(--cat-ink); opacity: 0.75; font-weight: 600; letter-spacing: 0.1em; margin-bottom: 4px; text-transform: uppercase; }
+  .modal-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .modal-desc { font-size: 14px; color: var(--fg-muted); margin-bottom: 10px; }
+  .modal-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .modal-close {
-    background: #ffffff;
+    background: #fff;
     border: 1px solid var(--cat-accent);
     color: var(--fg-muted);
-    width: 36px;
-    height: 36px;
+    width: 36px; height: 36px;
     border-radius: 8px;
     cursor: pointer;
     font-size: 18px;
     line-height: 1;
-    transition: all 0.15s;
     flex-shrink: 0;
   }
-  .modal-close:hover {
-    background: var(--bg-hover);
-    color: var(--fg);
-  }
-
-  .modal-body {
-    padding: 20px 28px;
-    overflow-y: auto;
-    flex: 1;
-  }
-  .modal-example {
-    font-size: 13px;
-    color: var(--fg-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 6px;
-    font-weight: 600;
-  }
+  .modal-close:hover { background: var(--bg-hover); color: var(--fg); }
+  .modal-body { padding: 20px 28px; overflow-y: auto; flex: 1; }
+  .modal-example { font-size: 13px; color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; font-weight: 600; }
   .modal-example-val {
-    font-size: 17px;
-    color: var(--cat-ink);
-    font-weight: 500;
-    margin-bottom: 20px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--border);
+    font-size: 17px; color: var(--cat-ink); font-weight: 500;
+    margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
   }
   .modal-content h2 {
-    font-size: 15px;
-    color: var(--cat-ink);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin: 20px 0 10px;
+    font-size: 15px; color: var(--cat-ink); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em; margin: 20px 0 10px;
   }
   .modal-content h2:first-child { margin-top: 0; }
-  .modal-content p {
-    margin-bottom: 12px;
-    color: var(--fg);
-    font-size: 14.5px;
-  }
-  .modal-content ul {
-    list-style: none;
-    margin-bottom: 12px;
-    padding-left: 0;
-  }
-  .modal-content li {
-    position: relative;
-    padding-left: 18px;
-    margin-bottom: 6px;
-    color: var(--fg);
-    font-size: 14.5px;
-  }
-  .modal-content li::before {
-    content: "›";
-    position: absolute;
-    left: 0;
-    color: var(--cat-ink);
-    font-weight: 700;
-  }
-
+  .modal-content p { margin-bottom: 12px; font-size: 14.5px; }
+  .modal-content ul { list-style: none; margin-bottom: 12px; }
+  .modal-content li { position: relative; padding-left: 18px; margin-bottom: 6px; font-size: 14.5px; }
+  .modal-content li::before { content: "›"; position: absolute; left: 0; color: var(--cat-ink); font-weight: 700; }
   .modal-footer {
-    padding: 16px 28px;
+    padding: 14px 28px;
     border-top: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
@@ -415,55 +355,51 @@
     border-radius: 8px;
     font-size: 14px;
     cursor: pointer;
-    font-family: inherit;
-    transition: all 0.15s;
     display: flex;
     align-items: center;
     gap: 6px;
   }
-  .nav-btn:hover:not(:disabled) {
-    background: var(--cat-bg);
-    border-color: var(--cat-accent);
-  }
-  .nav-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  .nav-btn .label {
-    font-size: 11px;
-    color: var(--fg-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-right: 4px;
-  }
-  .nav-btn .title {
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .nav-btn.prev { padding-right: 16px; }
-  .nav-btn.next { padding-left: 16px; }
-  .footer-center {
-    font-size: 13px;
-    color: var(--fg-muted);
-  }
-
-  /* Hide scrollbar but keep functionality */
+  .nav-btn:hover:not(:disabled) { background: var(--cat-bg); border-color: var(--cat-accent); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn .label { font-size: 11px; color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+  .nav-btn .title { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .footer-center { font-size: 13px; color: var(--fg-muted); }
   .modal-body::-webkit-scrollbar { width: 6px; }
   .modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-  .modal-body::-webkit-scrollbar-track { background: transparent; }
+
+  /* Solution picker */
+  .picker-search { padding-left: 14px; margin-bottom: 16px; }
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .pick { position: relative; padding: 4px; border: 2px solid transparent; border-radius: 12px; cursor: pointer; background: none; }
+  .pick img { width: 100%; display: block; border-radius: 4.5% / 3.3%; }
+  .pick:hover { border-color: var(--sol-accent); }
+  .pick.sel { border-color: var(--sol-ink); background: var(--sol-bg); }
+  .pick.sel::after {
+    content: "✓";
+    position: absolute; top: -8px; right: -8px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--sol-ink); color: #fff; font-size: 14px; line-height: 24px; text-align: center;
+  }
+  .picker-level { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sol-ink); margin-bottom: 8px; }
+
+  /* Single-card zoom */
+  .zoom { max-width: 440px; border: none; background: transparent; box-shadow: none; overflow: visible; }
+  .zoom img { width: 100%; border-radius: 4.5% / 3.3%; box-shadow: 0 20px 50px rgba(31,41,51,0.3); cursor: zoom-out; }
 
   @media (max-width: 600px) {
     h1 { font-size: 17px; }
     h1 .sub { display: none; }
+    h1 .brand { height: 22px; }
     main { padding: 16px; }
-    .modal-header { padding: 20px 20px 12px; }
-    .modal-body { padding: 16px 20px; }
-    .modal-footer { padding: 12px 20px; flex-wrap: wrap; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .modal-header { padding: 16px 16px 12px; }
+    .modal-body { padding: 16px; }
+    .modal-footer { padding: 12px 16px; flex-wrap: wrap; }
     .modal-title { font-size: 20px; }
-    .modal-card-img { width: 64px; }
+    .modal-card-img { width: 72px; }
     .nav-btn .title { max-width: 100px; }
+    .b-item { flex-direction: column; }
+    .b-problem { flex-basis: auto; width: 130px; }
   }
 </style>
 </head>
@@ -471,20 +407,41 @@
 
 <header class="top">
   <div class="top-inner">
-    <h1>Problem <span class="accent">Explorer</span> <span class="sub">37 case studies in sustainable innovation</span></h1>
+    <h1><img class="brand" src="assets/balance-logo.png" alt="Balance"> <span class="sub">Problem <span class="accent">Explorer</span> · sustainability problem and solution cards</span></h1>
     <div class="search-wrap">
-      <input id="search" type="search" placeholder="Search by title, example, or keyword…" autocomplete="off">
+      <input id="search" type="search" placeholder="Search cards by title, description, or keyword…" autocomplete="off">
     </div>
     <div class="counter" id="counter"></div>
   </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-view="problems">Problem cards <span class="badge" id="tab-n-problems"></span></button>
+    <button class="tab" data-view="solutions">Solution cards <span class="badge" id="tab-n-solutions"></span></button>
+    <button class="tab" data-view="basket">Basket <span class="badge" id="tab-n-basket">0</span></button>
+  </nav>
 </header>
 
 <main>
-  <div class="filter-bar" id="filters"></div>
-  <div id="grid"></div>
-  <div id="no-results" class="no-results" style="display:none">No problems match your search.</div>
+  <section id="view-problems">
+    <div class="filter-bar" id="filters"></div>
+    <div id="grid"></div>
+    <div id="no-results" class="no-results" hidden>No problem cards match your search.</div>
+  </section>
+
+  <section id="view-solutions" class="sol" hidden>
+    <div id="sol-grid"></div>
+    <div id="sol-no-results" class="no-results" hidden>No solution cards match your search.</div>
+  </section>
+
+  <section id="view-basket" hidden>
+    <div id="basket"></div>
+  </section>
 </main>
 
+<footer class="affiliations">
+  <img src="assets/affiliations.webp" alt="SSi Lab (Sustainability and Social Innovation Lab) · LeNS Lab, IIT Guwahati, LeNS-India · Department of Design, Indian Institute of Technology Guwahati">
+</footer>
+
+<!-- Problem detail -->
 <div class="modal-backdrop" id="modal-backdrop">
   <div class="modal" id="modal">
     <div class="modal-header">
@@ -492,11 +449,15 @@
       <div class="modal-header-main">
         <div class="modal-num" id="m-num"></div>
         <div class="modal-title" id="m-title"></div>
-        <span class="modal-category" id="m-cat"></span>
+        <div class="modal-desc" id="m-desc"></div>
+        <div class="modal-tags">
+          <span class="card-category" id="m-cat"></span>
+          <button class="btn" id="m-basket"></button>
+        </div>
       </div>
-      <button class="modal-close" id="m-close" aria-label="Close">✕</button>
+      <button class="modal-close" data-close aria-label="Close">✕</button>
     </div>
-    <div class="modal-body">
+    <div class="modal-body" id="m-body">
       <div class="modal-example">Example</div>
       <div class="modal-example-val" id="m-example"></div>
       <div class="modal-content" id="m-content"></div>
@@ -513,10 +474,34 @@
   </div>
 </div>
 
+<!-- Solution picker -->
+<div class="modal-backdrop" id="picker-backdrop">
+  <div class="modal wide sol" id="picker">
+    <div class="modal-header">
+      <div class="modal-header-main">
+        <div class="modal-num">Attach solution cards to</div>
+        <div class="modal-title" id="pk-title"></div>
+        <div class="modal-desc" id="pk-desc"></div>
+      </div>
+      <button class="btn on" data-close id="pk-done">Done</button>
+    </div>
+    <div class="modal-body">
+      <input class="picker-search" id="pk-search" type="search" placeholder="Search solution cards…" autocomplete="off">
+      <div id="pk-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Card zoom -->
+<div class="modal-backdrop" id="zoom-backdrop">
+  <div class="modal zoom"><img id="zoom-img" alt="" data-close></div>
+</div>
+
 <script src="data.js"></script>
+<script src="solutions.js"></script>
 <script>
   // Pastel palette, one family per problem category:
-  //   bg = card/header tint, accent = borders & pills, ink = readable text on the tint
+  //   bg = tint, accent = borders & pills, ink = readable text on the tint
   const CATEGORIES = [
     { name: 'All',                     bg: '#f5f7fa', accent: '#cbd2d9', ink: '#3e4c59' },
     { name: 'Design & Durability',     bg: '#fff3e2', accent: '#f8cf98', ink: '#8a5212' },
@@ -533,10 +518,67 @@
     el.style.setProperty('--cat-ink', c.ink);
   }
 
-  let state = { search: '', category: 'All', current: null };
+  const $ = id => document.getElementById(id);
+  const P_BY = Object.fromEntries(PROBLEMS.map(p => [p.num, p]));
+  const S_BY = Object.fromEntries(SOLUTIONS.map(s => [s.id, s]));
+  const pImg = num => `cards/${num}.webp`;
+  const sImg = id => `cards/solutions/${id}.webp`;
+  const IMPACT_LEVELS = [...new Set(SOLUTIONS.map(s => s.impact))].sort((a, b) => a - b);
 
-  // Render filter chips
-  const filtersEl = document.getElementById('filters');
+  // Display order: grouped by category (in CATEGORIES order), numeric within each group.
+  const CAT_ORDER = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, i]));
+  const ORDERED = [...PROBLEMS].sort((a, b) =>
+    (CAT_ORDER[a.category] - CAT_ORDER[b.category]) || a.num.localeCompare(b.num, undefined, { numeric: true }));
+
+  let state = { view: 'problems', search: '', category: 'All', current: null, picking: null };
+
+  // ---------- Basket (kept in this browser) ----------
+  // basket = [{ num: '05', solutions: ['S10-03', ...] }, ...]
+  const STORE_KEY = 'problem-explorer-basket-v1';
+  let basket = [];
+  try {
+    basket = (JSON.parse(localStorage.getItem(STORE_KEY)) || [])
+      .filter(b => P_BY[b.num])
+      .map(b => ({ num: b.num, solutions: (b.solutions || []).filter(id => S_BY[id]) }));
+  } catch (e) { /* storage unavailable (e.g. embedded): basket lasts for this visit only */ }
+  function saveBasket() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(basket)); } catch (e) {}
+    $('tab-n-basket').textContent = basket.length;
+    $('tab-n-basket').classList.toggle('has', basket.length > 0);
+  }
+  const inBasket = num => basket.some(b => b.num === num);
+  function toggleBasket(num) {
+    if (inBasket(num)) basket = basket.filter(b => b.num !== num);
+    else basket.push({ num, solutions: [] });
+    saveBasket();
+    render();
+    if (state.current === num) syncModalBasketBtn();
+  }
+  function basketBtnLabel(num) { return inBasket(num) ? '✓ In basket' : '+ Add to basket'; }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+  }
+  const matches = (q, ...fields) => !q || fields.join(' ').toLowerCase().includes(q);
+
+  // ---------- Views ----------
+  function setView(view) {
+    state.view = view;
+    ['problems', 'solutions', 'basket'].forEach(v => { $('view-' + v).hidden = v !== view; });
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+    $('search').parentElement.style.visibility = view === 'basket' ? 'hidden' : '';
+    render();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.tab').forEach(t => { t.onclick = () => setView(t.dataset.view); });
+
+  function render() {
+    if (state.view === 'problems') renderProblems();
+    else if (state.view === 'solutions') renderSolutions();
+    else renderBasket();
+  }
+
+  // ---------- Problem cards ----------
   CATEGORIES.forEach(cat => {
     const btn = document.createElement('button');
     btn.className = 'filter-chip' + (cat.name === 'All' ? ' active' : '');
@@ -550,190 +592,309 @@
       document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('active', c.dataset.cat === cat.name));
       render();
     };
-    filtersEl.appendChild(btn);
+    $('filters').appendChild(btn);
   });
-
-  // Render grid
-  const gridEl = document.getElementById('grid');
-  const counterEl = document.getElementById('counter');
-  const noResultsEl = document.getElementById('no-results');
-
-  // Display order: grouped by category (in CATEGORIES order), numeric within each group.
-  // Prev/next in the detail view follows this same order.
-  const CAT_ORDER = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, i]));
-  const ORDERED = [...PROBLEMS].sort((a, b) =>
-    (CAT_ORDER[a.category] - CAT_ORDER[b.category]) || a.num.localeCompare(b.num, undefined, { numeric: true }));
 
   function getFiltered() {
     const q = state.search.toLowerCase().trim();
-    return ORDERED.filter(p => {
-      if (state.category !== 'All' && p.category !== state.category) return false;
-      if (!q) return true;
-      return (p.title + ' ' + p.example + ' ' + p.body + ' ' + p.category).toLowerCase().includes(q);
-    });
+    return ORDERED.filter(p =>
+      (state.category === 'All' || p.category === state.category)
+      && matches(q, p.title, p.description, p.example, p.body, p.category));
   }
 
-  function render() {
+  function section(title, count, noun) {
+    const el = document.createElement('section');
+    el.className = 'section';
+    el.innerHTML = `<div class="section-head"><span class="section-title">${escapeHtml(title)}</span>`
+      + `<span class="section-count">${count} ${count === 1 ? noun : noun + 's'}</span></div><div class="grid"></div>`;
+    return el;
+  }
+
+  function renderProblems() {
     const items = getFiltered();
+    const gridEl = $('grid');
     gridEl.innerHTML = '';
-    const groups = CATEGORIES.slice(1)
-      .map(c => ({ cat: c.name, items: items.filter(p => p.category === c.name) }))
-      .filter(g => g.items.length);
-    groups.forEach(g => {
-      const section = document.createElement('section');
-      section.className = 'section';
-      applyCat(section, g.cat);
-      section.innerHTML = `<div class="section-head"><span class="section-title">${escapeHtml(g.cat)}</span>`
-        + `<span class="section-count">${g.items.length} ${g.items.length === 1 ? 'problem' : 'problems'}</span></div>`;
-      const grid = document.createElement('div');
-      grid.className = 'grid';
-      section.appendChild(grid);
-      gridEl.appendChild(section);
-      g.items.forEach(p => renderCard(p, grid));
+    CATEGORIES.slice(1).forEach(c => {
+      const group = items.filter(p => p.category === c.name);
+      if (!group.length) return;
+      const sec = section(c.name, group.length, 'problem');
+      applyCat(sec, c.name);
+      group.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card' + (inBasket(p.num) ? ' in-basket' : '');
+        card.innerHTML = `
+          <img class="card-img" src="${pImg(p.num)}" alt="${escapeHtml(p.title)}: ${escapeHtml(p.description)}" loading="lazy">
+          <div class="card-meta">
+            <div class="card-example">${escapeHtml(p.example)}</div>
+            <button class="btn ${inBasket(p.num) ? 'on' : ''}">${basketBtnLabel(p.num)}</button>
+          </div>`;
+        card.querySelector('img').onclick = () => openModal(p.num);
+        card.querySelector('.card-example').onclick = () => openModal(p.num);
+        card.querySelector('.btn').onclick = () => toggleBasket(p.num);
+        sec.querySelector('.grid').appendChild(card);
+      });
+      gridEl.appendChild(sec);
     });
-    noResultsEl.style.display = items.length === 0 ? 'block' : 'none';
-    counterEl.textContent = items.length === PROBLEMS.length
-      ? `${PROBLEMS.length} problems`
-      : `${items.length} of ${PROBLEMS.length}`;
+    $('no-results').hidden = items.length > 0;
+    $('counter').textContent = items.length === PROBLEMS.length
+      ? `${PROBLEMS.length} problem cards` : `${items.length} of ${PROBLEMS.length} problem cards`;
   }
 
-  function renderCard(p, parent) {
-    const card = document.createElement('div');
-    card.className = 'card';
-    applyCat(card, p.category);
-    card.innerHTML = `
-      <img class="card-img" src="cards/${p.num}.webp" alt="${escapeHtml(p.title)} problem card" loading="lazy">
-      <div class="card-meta">
-        <div class="card-example">${escapeHtml(p.example)}</div>
-        <div class="card-category">${escapeHtml(p.category)}</div>
-      </div>
-    `;
-    card.onclick = () => openModal(p.num);
-    parent.appendChild(card);
+  // ---------- Solution cards ----------
+  function filteredSolutions(q) {
+    q = q.toLowerCase().trim();
+    return SOLUTIONS.filter(s => matches(q, s.title, s.description, 'impact ' + s.impact));
+  }
+  function renderSolutions() {
+    const items = filteredSolutions(state.search);
+    const el = $('sol-grid');
+    el.innerHTML = '';
+    IMPACT_LEVELS.forEach(level => {
+      const group = items.filter(s => s.impact === level);
+      if (!group.length) return;
+      const sec = section(`Impact ${level}`, group.length, 'solution');
+      group.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<img class="card-img" src="${sImg(s.id)}" alt="${escapeHtml(s.title)}: ${escapeHtml(s.description)}" loading="lazy">`;
+        card.querySelector('img').onclick = () => openZoom(sImg(s.id), s.title);
+        sec.querySelector('.grid').appendChild(card);
+      });
+      el.appendChild(sec);
+    });
+    $('sol-no-results').hidden = items.length > 0;
+    $('counter').textContent = items.length === SOLUTIONS.length
+      ? `${SOLUTIONS.length} solution cards` : `${items.length} of ${SOLUTIONS.length} solution cards`;
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
-  }
-
-  function formatBody(text) {
-    // Convert our markdown-ish format to HTML
-    const lines = text.split('\n');
-    let html = '';
-    let inList = false;
-    for (const raw of lines) {
-      const line = raw.trim();
-      if (!line) {
-        if (inList) { html += '</ul>'; inList = false; }
-        continue;
-      }
-      if (line.startsWith('## ')) {
-        if (inList) { html += '</ul>'; inList = false; }
-        html += `<h2>${escapeHtml(line.slice(3))}</h2>`;
-      } else if (line.startsWith('• ') || line.startsWith('- ')) {
-        if (!inList) { html += '<ul>'; inList = true; }
-        html += `<li>${escapeHtml(line.slice(2))}</li>`;
-      } else {
-        if (inList) { html += '</ul>'; inList = false; }
-        html += `<p>${escapeHtml(line)}</p>`;
-      }
+  // ---------- Basket ----------
+  function renderBasket() {
+    const el = $('basket');
+    $('counter').textContent = `${basket.length} in basket`;
+    if (!basket.length) {
+      el.innerHTML = `<div class="empty"><h2>Your basket is empty</h2>
+        <p>Add problem cards to the basket, then attach solution cards to each one.</p>
+        <button class="btn plain" id="b-browse">Browse problem cards</button></div>`;
+      $('b-browse').onclick = () => setView('problems');
+      return;
     }
-    if (inList) html += '</ul>';
-    return html;
+    const nSol = basket.reduce((n, b) => n + b.solutions.length, 0);
+    const pImpact = basket.reduce((n, b) => n + P_BY[b.num].impact, 0);
+    const sImpact = basket.reduce((n, b) => n + b.solutions.reduce((m, id) => m + S_BY[id].impact, 0), 0);
+    el.innerHTML = `<div class="basket-bar">
+        <div class="summary"><b>${basket.length}</b> problem ${basket.length === 1 ? 'card' : 'cards'} (impact <b>${pImpact}</b>)
+          · <b>${nSol}</b> solution ${nSol === 1 ? 'card' : 'cards'} attached (impact <b>${sImpact}</b>)</div>
+        <button class="btn plain" id="b-copy">Copy as text</button>
+        <button class="btn danger" id="b-clear">Empty basket</button>
+      </div>`;
+    $('b-clear').onclick = () => { if (confirm('Remove all cards from the basket?')) { basket = []; saveBasket(); render(); } };
+    $('b-copy').onclick = e => copySummary(e.target);
+
+    basket.forEach(b => {
+      const p = P_BY[b.num];
+      const item = document.createElement('div');
+      item.className = 'b-item';
+      applyCat(item, p.category);
+      const sImp = b.solutions.reduce((m, id) => m + S_BY[id].impact, 0);
+      item.innerHTML = `
+        <div class="b-problem"><img src="${pImg(p.num)}" alt="${escapeHtml(p.title)}"></div>
+        <div class="b-main">
+          <div class="b-head">
+            <div class="b-head-main">
+              <div class="b-title">${escapeHtml(p.title)}</div>
+              <div class="b-desc">${escapeHtml(p.description)}</div>
+              <div class="b-example">Example: ${escapeHtml(p.example)}</div>
+            </div>
+            <button class="btn danger" data-act="remove">Remove</button>
+          </div>
+          <div class="b-sol-box">
+            <div class="b-sol-head">
+              <span class="b-sol-label">Solution cards (${b.solutions.length}) · problem impact ${p.impact} · solution impact ${sImp}</span>
+              <button class="btn on" data-act="pick">+ Attach solution cards</button>
+            </div>
+            <div class="b-sols">${b.solutions.length ? b.solutions.map(id => `
+              <div class="b-sol"><img src="${sImg(id)}" alt="${escapeHtml(S_BY[id].title)}" title="${escapeHtml(S_BY[id].title)}: ${escapeHtml(S_BY[id].description)}" data-zoom="${id}">
+                <button class="x" data-detach="${id}" aria-label="Remove ${escapeHtml(S_BY[id].title)}">✕</button></div>`).join('')
+              : '<div class="b-none">No solution cards attached yet.</div>'}</div>
+          </div>
+        </div>`;
+      item.querySelector('.b-problem img').onclick = () => openModal(p.num);
+      item.querySelector('[data-act="remove"]').onclick = () => toggleBasket(p.num);
+      item.querySelector('[data-act="pick"]').onclick = () => openPicker(p.num);
+      item.querySelectorAll('[data-zoom]').forEach(i => { i.onclick = () => openZoom(sImg(i.dataset.zoom), S_BY[i.dataset.zoom].title); });
+      item.querySelectorAll('[data-detach]').forEach(x => { x.onclick = () => {
+        b.solutions = b.solutions.filter(id => id !== x.dataset.detach); saveBasket(); render();
+      }; });
+      el.appendChild(item);
+    });
   }
 
-  // Modal
-  const backdropEl = document.getElementById('modal-backdrop');
-  const modalEl = document.getElementById('modal');
-  const mNum = document.getElementById('m-num');
-  const mTitle = document.getElementById('m-title');
-  const mCat = document.getElementById('m-cat');
-  const mExample = document.getElementById('m-example');
-  const mContent = document.getElementById('m-content');
-  const mPrev = document.getElementById('m-prev');
-  const mNext = document.getElementById('m-next');
-  const mPrevTitle = document.getElementById('m-prev-title');
-  const mNextTitle = document.getElementById('m-next-title');
-  const mCounter = document.getElementById('m-counter');
-  const mClose = document.getElementById('m-close');
+  function copySummary(btn) {
+    const text = basket.map(b => {
+      const p = P_BY[b.num];
+      const sols = b.solutions.map(id => `  - ${S_BY[id].title} (impact ${S_BY[id].impact}): ${S_BY[id].description}`);
+      return `Problem ${p.num}: ${p.title} (impact ${p.impact})\n  ${p.description}\n  Example: ${p.example}\n`
+        + (sols.length ? '  Solutions:\n' + sols.join('\n') : '  Solutions: none attached');
+    }).join('\n\n');
+    const done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy as text'; }, 1500); };
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove(); done();
+    });
+  }
+
+  // ---------- Solution picker ----------
+  function openPicker(num) {
+    const p = P_BY[num];
+    state.picking = num;
+    $('pk-title').textContent = p.title;
+    $('pk-desc').textContent = p.description;
+    $('pk-search').value = '';
+    renderPicker();
+    openBackdrop('picker-backdrop');
+  }
+  function renderPicker() {
+    const b = basket.find(x => x.num === state.picking);
+    if (!b) return;
+    const items = filteredSolutions($('pk-search').value);
+    const el = $('pk-grid');
+    el.innerHTML = items.length ? '' : '<div class="no-results">No solution cards match your search.</div>';
+    IMPACT_LEVELS.forEach(level => {
+      const group = items.filter(s => s.impact === level);
+      if (!group.length) return;
+      const head = document.createElement('div');
+      head.className = 'picker-level';
+      head.textContent = `Impact ${level}`;
+      const grid = document.createElement('div');
+      grid.className = 'picker-grid';
+      group.forEach(s => {
+        const btn = document.createElement('button');
+        btn.className = 'pick' + (b.solutions.includes(s.id) ? ' sel' : '');
+        btn.title = `${s.title}: ${s.description}`;
+        btn.innerHTML = `<img src="${sImg(s.id)}" alt="${escapeHtml(s.title)}" loading="lazy">`;
+        btn.onclick = () => {
+          b.solutions = b.solutions.includes(s.id) ? b.solutions.filter(id => id !== s.id) : [...b.solutions, s.id];
+          btn.classList.toggle('sel');
+          $('pk-done').textContent = `Done (${b.solutions.length})`;
+          saveBasket();
+        };
+        grid.appendChild(btn);
+      });
+      el.append(head, grid);
+    });
+    $('pk-done').textContent = `Done (${b.solutions.length})`;
+  }
+  $('pk-search').addEventListener('input', renderPicker);
+
+  // ---------- Problem detail modal ----------
+  function formatBody(text) {
+    let html = '', inList = false;
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      const isItem = line.startsWith('• ') || line.startsWith('- ');
+      if (inList && !isItem) { html += '</ul>'; inList = false; }
+      if (!line) continue;
+      if (line.startsWith('## ')) html += `<h2>${escapeHtml(line.slice(3))}</h2>`;
+      else if (isItem) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${escapeHtml(line.slice(2))}</li>`; }
+      else html += `<p>${escapeHtml(line)}</p>`;
+    }
+    return html + (inList ? '</ul>' : '');
+  }
+
+  function syncModalBasketBtn() {
+    $('m-basket').textContent = basketBtnLabel(state.current);
+    $('m-basket').classList.toggle('on', inBasket(state.current));
+  }
 
   function openModal(num) {
-    const p = PROBLEMS.find(x => x.num === num);
+    const p = P_BY[num];
     if (!p) return;
     state.current = num;
-    applyCat(modalEl, p.category);
-    document.getElementById('m-img').src = `cards/${p.num}.webp`;
-    mNum.textContent = `№ ${p.num}`;
-    mTitle.textContent = p.title;
-    mCat.textContent = p.category;
-    mExample.textContent = p.example;
-    mContent.innerHTML = formatBody(p.body);
+    applyCat($('modal'), p.category);
+    $('m-img').src = pImg(p.num);
+    $('m-img').alt = p.title;
+    $('m-num').textContent = `Problem card ${p.num} · Impact ${p.impact}`;
+    $('m-title').textContent = p.title;
+    $('m-desc').textContent = p.description;
+    $('m-cat').textContent = p.category;
+    $('m-example').textContent = p.example;
+    $('m-content').innerHTML = formatBody(p.body);
+    syncModalBasketBtn();
+    $('m-basket').onclick = () => toggleBasket(num);
 
-    // nav within the currently-filtered list so search/filter context is preserved
-    const items = getFiltered();
+    // Prev/next follows the list the card was opened from
+    const items = state.view === 'basket' ? basket.map(b => P_BY[b.num]) : getFiltered();
     const idx = items.findIndex(x => x.num === num);
-    const hasItem = idx !== -1;
-    const prev = hasItem && idx > 0 ? items[idx - 1] : null;
-    const next = hasItem && idx < items.length - 1 ? items[idx + 1] : null;
-    mPrev.disabled = !prev;
-    mNext.disabled = !next;
-    mPrev.onclick = () => prev && openModal(prev.num);
-    mNext.onclick = () => next && openModal(next.num);
-    mPrevTitle.textContent = prev ? prev.title : '';
-    mNextTitle.textContent = next ? next.title : '';
-    mCounter.textContent = hasItem ? `${idx + 1} / ${items.length}` : `№ ${num}`;
+    const prev = idx > 0 ? items[idx - 1] : null;
+    const next = idx !== -1 && idx < items.length - 1 ? items[idx + 1] : null;
+    $('m-prev').disabled = !prev;
+    $('m-next').disabled = !next;
+    $('m-prev').onclick = () => prev && openModal(prev.num);
+    $('m-next').onclick = () => next && openModal(next.num);
+    $('m-prev-title').textContent = prev ? prev.title : '';
+    $('m-next-title').textContent = next ? next.title : '';
+    $('m-counter').textContent = idx !== -1 ? `${idx + 1} / ${items.length}` : `№ ${num}`;
 
-    backdropEl.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    document.querySelector('.modal-body').scrollTop = 0;
+    openBackdrop('modal-backdrop');
+    $('m-body').scrollTop = 0;
     location.hash = p.num;
   }
 
-  function closeModal() {
-    backdropEl.classList.remove('open');
-    document.body.style.overflow = '';
-    state.current = null;
-    if (location.hash) {
-      history.replaceState(null, '', location.pathname + location.search);
-    }
+  function openZoom(src, title) {
+    $('zoom-img').src = src;
+    $('zoom-img').alt = title;
+    openBackdrop('zoom-backdrop');
   }
 
-  mClose.onclick = closeModal;
-  backdropEl.onclick = (e) => { if (e.target === backdropEl) closeModal(); };
+  // ---------- Backdrops ----------
+  const BACKDROPS = ['zoom-backdrop', 'picker-backdrop', 'modal-backdrop'];
+  function openBackdrop(id) {
+    $(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeBackdrop(id) {
+    $(id).classList.remove('open');
+    if (id === 'modal-backdrop') {
+      state.current = null;
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    }
+    if (id === 'picker-backdrop') { state.picking = null; render(); }
+    if (!BACKDROPS.some(b => $(b).classList.contains('open'))) document.body.style.overflow = '';
+  }
+  const topBackdrop = () => BACKDROPS.find(b => $(b).classList.contains('open'));
+  BACKDROPS.forEach(id => {
+    $(id).addEventListener('click', e => {
+      if (e.target === $(id) || e.target.closest('[data-close]')) closeBackdrop(id);
+    });
+  });
 
-  // Keyboard
-  document.addEventListener('keydown', (e) => {
-    if (!state.current) {
-      if (e.key === '/' && document.activeElement !== document.getElementById('search')) {
-        e.preventDefault();
-        document.getElementById('search').focus();
-      }
+  document.addEventListener('keydown', e => {
+    const open = topBackdrop();
+    if (!open) {
+      if (e.key === '/' && document.activeElement !== $('search')) { e.preventDefault(); $('search').focus(); }
       return;
     }
-    if (e.key === 'Escape') closeModal();
-    else if (e.key === 'ArrowLeft' && !mPrev.disabled) mPrev.click();
-    else if (e.key === 'ArrowRight' && !mNext.disabled) mNext.click();
+    if (e.key === 'Escape') closeBackdrop(open);
+    else if (open === 'modal-backdrop' && e.key === 'ArrowLeft' && !$('m-prev').disabled) $('m-prev').click();
+    else if (open === 'modal-backdrop' && e.key === 'ArrowRight' && !$('m-next').disabled) $('m-next').click();
   });
 
-  // Search
-  document.getElementById('search').addEventListener('input', (e) => {
-    state.search = e.target.value;
-    render();
-  });
+  $('search').addEventListener('input', e => { state.search = e.target.value; render(); });
 
-  // Hash deep-link
+  // ---------- Deep links: #05 opens a problem, #solutions / #basket open a tab ----------
   function openFromHash() {
     const h = location.hash.replace('#', '');
-    if (h && PROBLEMS.find(p => p.num === h)) {
-      openModal(h);
-    }
+    if (h === 'solutions' || h === 'basket') setView(h);
+    else if (P_BY[h]) openModal(h);
   }
-
-  render();
+  $('tab-n-problems').textContent = PROBLEMS.length;
+  $('tab-n-solutions').textContent = SOLUTIONS.length;
+  saveBasket();
+  setView('problems');
   openFromHash();
   window.addEventListener('hashchange', () => {
     const h = location.hash.replace('#', '');
-    if (!h) closeModal();
+    if (!h && state.current) closeBackdrop('modal-backdrop');
     else if (h !== state.current) openFromHash();
   });
 </script>

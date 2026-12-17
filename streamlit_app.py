@@ -4,16 +4,22 @@ from pathlib import Path
 import streamlit as st
 
 st.set_page_config(
-    page_title="Problem Explorer",
+    page_title="Balance — Problem Explorer",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="collapsed",
-    menu_items={"About": "37 sustainability & social innovation case studies."},
+    menu_items={"About": "Balance: sustainability problem and solution cards."},
 )
 
 DATA_PATH = Path(__file__).parent / "data.json"
 PROBLEMS = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-CARDS_DIR = Path(__file__).parent / "cards"  # card artwork, one image per problem number
+ROOT = Path(__file__).parent
+CARDS_DIR = ROOT / "cards"  # card artwork: NN.webp per problem, solutions/<id>.webp per solution
+SOLUTIONS = json.loads((ROOT / "solutions.json").read_text(encoding="utf-8"))
+SOL_BY = {s["id"]: s for s in SOLUTIONS}
+PROB_BY = {p["num"]: p for p in PROBLEMS}
+IMPACT_LEVELS = sorted({s["impact"] for s in SOLUTIONS})
+SOL_VARS = "--cat-bg:#e8f6ee;--cat-accent:#a6dcbf;--cat-ink:#1f6e4a"
 
 CATEGORIES = [
     "All",
@@ -160,7 +166,7 @@ def get_filtered(search: str, category: str):
         if category != "All" and p["category"] != category:
             continue
         if q:
-            hay = (p["title"] + " " + p["example"] + " " + p["body"] + " " + p["category"]).lower()
+            hay = (p["title"] + " " + p["description"] + " " + p["example"] + " " + p["body"] + " " + p["category"]).lower()
             if q not in hay:
                 continue
         out.append(p)
@@ -171,11 +177,14 @@ def get_filtered(search: str, category: str):
 qp = st.query_params
 if "current" not in st.session_state:
     st.session_state.current = qp.get("p")
-
 if "search" not in st.session_state:
     st.session_state.search = ""
 if "category" not in st.session_state:
     st.session_state.category = "All"
+if "basket" not in st.session_state:
+    # problem num -> list of attached solution ids (kept for this session)
+    st.session_state.basket = {}
+basket = st.session_state.basket
 
 
 def open_problem(num: str):
@@ -189,70 +198,147 @@ def close_problem():
         del st.query_params["p"]
 
 
-# ---------------- header ----------------
-top_l, top_r = st.columns([3, 2])
-with top_l:
+def toggle_basket(num: str):
+    if num in basket:
+        del basket[num]
+    else:
+        basket[num] = []
+
+
+def basket_button(num: str, key: str):
+    label = "✓ In basket" if num in basket else "+ Add to basket"
+    if st.button(label, key=key, width="stretch"):
+        toggle_basket(num)
+        st.rerun()
+
+
+def section_head(title: str, count: int, noun: str, style: str):
     st.markdown(
-        "<h1 style='margin-bottom:0;font-size:28px'>Problem <span style='color:#1f6e4a'>Explorer</span></h1>"
-        "<p style='color:#52606d;margin-top:4px;margin-bottom:18px'>37 case studies in sustainability & social innovation</p>",
+        f"""<div class="section-head" style="{style}">
+<span class="section-title">{title}</span>
+<span class="section-count">{count} {noun if count == 1 else noun + 's'}</span></div>""",
         unsafe_allow_html=True,
     )
 
+
+# ---------------- header ----------------
+logo_col, _ = st.columns([1, 5])
+logo_col.image(str(ROOT / "assets" / "balance-logo.png"), width=150)
+st.markdown(
+    "<p style='color:#52606d;margin-top:0;margin-bottom:10px'>Problem <b style='color:#1f6e4a'>Explorer</b>"
+    " · sustainability problem and solution cards</p>",
+    unsafe_allow_html=True,
+)
+
+VIEWS = ["Problem cards", "Solution cards", "Basket"]
+view = st.radio(
+    "View",
+    VIEWS,
+    horizontal=True,
+    label_visibility="collapsed",
+    format_func=lambda v: f"{v} ({len(basket)})" if v == "Basket" else v,
+)
+
 # ---------------- filter controls ----------------
-f1, f2 = st.columns([3, 2])
-with f1:
-    search = st.text_input(
-        "Search",
-        key="search",
-        placeholder="Search by title, example, or keyword…",
-        label_visibility="collapsed",
-    )
-with f2:
-    category = st.selectbox(
-        "Category",
-        CATEGORIES,
-        key="category",
-        label_visibility="collapsed",
-    )
+if view == "Problem cards":
+    f1, f2 = st.columns([3, 2])
+    with f1:
+        search = st.text_input(
+            "Search", key="search", placeholder="Search by title, description, or keyword…", label_visibility="collapsed"
+        )
+    with f2:
+        category = st.selectbox("Category", CATEGORIES, key="category", label_visibility="collapsed")
+else:
+    search, category = st.session_state.search, st.session_state.category
 
 filtered = get_filtered(search, category)
 
 # ---------------- main ----------------
-if st.session_state.current is None:
+if view == "Solution cards":
+    q = st.text_input("Search solutions", placeholder="Search solution cards…", label_visibility="collapsed").lower().strip()
+    sols = [s for s in SOLUTIONS if q in (s["title"] + " " + s["description"]).lower()]
+    if not sols:
+        st.info("No solution cards match your search.")
+    for level in IMPACT_LEVELS:
+        group = [s for s in sols if s["impact"] == level]
+        if not group:
+            continue
+        section_head(f"Impact {level}", len(group), "solution", SOL_VARS)
+        for row_start in range(0, len(group), 5):
+            cols = st.columns(5, gap="small")
+            for ci, s in enumerate(group[row_start : row_start + 5]):
+                cols[ci].image(str(CARDS_DIR / "solutions" / f"{s['id']}.webp"), width="stretch")
+
+elif view == "Basket":
+    if not basket:
+        st.info("Your basket is empty. Add problem cards to the basket, then attach solution cards to each one.")
+    else:
+        n_sol = sum(len(v) for v in basket.values())
+        p_imp = sum(PROB_BY[n]["impact"] for n in basket)
+        s_imp = sum(SOL_BY[i]["impact"] for v in basket.values() for i in v)
+        st.caption(
+            f"**{len(basket)}** problem cards (impact **{p_imp}**) · **{n_sol}** solution cards attached (impact **{s_imp}**)"
+        )
+        for num in list(basket):
+            p = PROB_BY[num]
+            st.markdown("<hr style='margin:10px 0;border-color:#e4e7eb'>", unsafe_allow_html=True)
+            img_col, main_col = st.columns([1, 5])
+            img_col.image(str(CARDS_DIR / f"{num}.webp"), width="stretch")
+            with main_col:
+                t_col, r_col = st.columns([5, 1])
+                t_col.markdown(f"#### {p['title']}\n{p['description']}  \n*Example: {p['example']}*")
+                if r_col.button("Remove", key=f"rm_{num}", width="stretch"):
+                    del basket[num]
+                    st.rerun()
+                chosen = st.multiselect(
+                    "Attach solution cards",
+                    [s["id"] for s in SOLUTIONS],
+                    default=basket[num],
+                    format_func=lambda i: f"{SOL_BY[i]['title']} (impact {SOL_BY[i]['impact']})",
+                    key=f"sol_{num}",
+                    placeholder="Choose solution cards…",
+                )
+                if chosen != basket[num]:
+                    basket[num] = chosen
+                    st.rerun()
+                if chosen:
+                    cols = st.columns(6, gap="small")
+                    for i, sid in enumerate(chosen):
+                        cols[i % 6].image(str(CARDS_DIR / "solutions" / f"{sid}.webp"), width="stretch")
+
+elif st.session_state.current is None:
     # --- GRID VIEW ---
     st.caption(
-        f"Showing **{len(filtered)}** of **{len(PROBLEMS)}** problems"
+        f"Showing **{len(filtered)}** of **{len(PROBLEMS)}** problem cards"
         + (f" · category: {category}" if category != "All" else "")
     )
 
     if not filtered:
-        st.info("No problems match your search.")
+        st.info("No problem cards match your search.")
     else:
-        cols_per_row = 3
+        cols_per_row = 4
         for cat in CATEGORIES[1:]:
             group = [p for p in filtered if p["category"] == cat]
             if not group:
                 continue
-            st.markdown(
-                f"""<div class="section-head" style="{cat_vars(cat)}">
-<span class="section-title">{cat}</span>
-<span class="section-count">{len(group)} {'problem' if len(group) == 1 else 'problems'}</span></div>""",
-                unsafe_allow_html=True,
-            )
+            section_head(cat, len(group), "problem", cat_vars(cat))
             for row_start in range(0, len(group), cols_per_row):
                 cols = st.columns(cols_per_row, gap="small")
                 for ci, p in enumerate(group[row_start : row_start + cols_per_row]):
                     with cols[ci]:
-                        st.image(str(CARDS_DIR / f"{p['num']}.webp"), use_container_width=True)
+                        st.image(str(CARDS_DIR / f"{p['num']}.webp"), width="stretch")
                         st.markdown(
                             f"""<div class="card-meta" style="{cat_vars(p['category'])}">
-<div class="card-example">{p['example']}</div>
-<div class="card-category">{p['category']}</div></div>""",
+<div class="card-example">{p['example']}</div></div>""",
                             unsafe_allow_html=True,
                         )
-                        if st.button("Read  →", key=f"open_{p['num']}", use_container_width=True):
-                            open_problem(p["num"])
-                            st.rerun()
+                        b1, b2 = st.columns(2)
+                        with b1:
+                            if st.button("Read  →", key=f"open_{p['num']}", width="stretch"):
+                                open_problem(p["num"])
+                                st.rerun()
+                        with b2:
+                            basket_button(p["num"], f"bk_{p['num']}")
 
 else:
     # --- DETAIL VIEW ---
@@ -277,16 +363,16 @@ else:
 
     nav_back, nav_prev, nav_count, nav_next = st.columns([1.2, 2, 1, 2])
     with nav_back:
-        if st.button("← Back to grid", use_container_width=True):
+        if st.button("← Back to grid", width="stretch"):
             close_problem()
             st.rerun()
     with nav_prev:
         if prev_p:
-            if st.button(f"◂  № {prev_p['num']} {prev_p['title']}", key="prev", use_container_width=True):
+            if st.button(f"◂  № {prev_p['num']} {prev_p['title']}", key="prev", width="stretch"):
                 open_problem(prev_p["num"])
                 st.rerun()
         else:
-            st.button("◂", disabled=True, use_container_width=True, key="prev_disabled")
+            st.button("◂", disabled=True, width="stretch", key="prev_disabled")
     with nav_count:
         st.markdown(
             f"<div style='text-align:center;color:#52606d;font-size:13px;padding-top:8px'>{idx_in_list + 1} / {len(list_ctx)}</div>",
@@ -294,23 +380,27 @@ else:
         )
     with nav_next:
         if next_p:
-            if st.button(f"№ {next_p['num']} {next_p['title']}  ▸", key="next", use_container_width=True):
+            if st.button(f"№ {next_p['num']} {next_p['title']}  ▸", key="next", width="stretch"):
                 open_problem(next_p["num"])
                 st.rerun()
         else:
-            st.button("▸", disabled=True, use_container_width=True, key="next_disabled")
+            st.button("▸", disabled=True, width="stretch", key="next_disabled")
 
     st.markdown("<hr style='margin:16px 0 8px;border-color:#e4e7eb'>", unsafe_allow_html=True)
+    _, bk_col = st.columns([5, 1])
+    with bk_col:
+        basket_button(num, "bk_detail")
 
     cv = cat_vars(p["category"])
     img_col, head_col = st.columns([1, 5])
     with img_col:
-        st.image(str(CARDS_DIR / f"{p['num']}.webp"), use_container_width=True)
+        st.image(str(CARDS_DIR / f"{p['num']}.webp"), width="stretch")
     head_col.markdown(
         f"""
 <div class="detail-header" style="{cv};background:var(--cat-bg);border:1px solid var(--cat-accent);border-radius:12px;padding:18px 20px">
-  <div class="detail-num">№ {p['num']}</div>
+  <div class="detail-num">PROBLEM CARD {p['num']} · IMPACT {p['impact']}</div>
   <div class="detail-title">{p['title']}</div>
+  <div style="color:#52606d;margin-bottom:10px">{p['description']}</div>
   <span class="detail-cat">{p['category']}</span>
 </div>
 <div style="{cv}">
@@ -324,3 +414,8 @@ else:
     st.markdown('<div class="detail-body">', unsafe_allow_html=True)
     st.markdown(markdown_body(p["body"]))
     st.markdown("</div>", unsafe_allow_html=True)
+
+# ---------------- affiliations ----------------
+st.markdown("<hr style='margin:32px 0 16px;border-color:#e4e7eb'>", unsafe_allow_html=True)
+_, aff_col, _ = st.columns([1, 6, 1])
+aff_col.image(str(ROOT / "assets" / "affiliations.webp"), width="stretch")
