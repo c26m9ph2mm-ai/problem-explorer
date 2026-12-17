@@ -148,6 +148,28 @@
     vertical-align: 1px;
   }
 
+  .section { margin-bottom: 32px; }
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 8px 14px;
+    background: var(--cat-bg);
+    border-left: 5px solid var(--cat-accent);
+    border-radius: 8px;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cat-ink);
+    letter-spacing: -0.01em;
+  }
+  .section-count {
+    font-size: 12px;
+    color: var(--cat-ink);
+    opacity: 0.75;
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -439,7 +461,7 @@
 
 <main>
   <div class="filter-bar" id="filters"></div>
-  <div id="grid" class="grid"></div>
+  <div id="grid"></div>
   <div id="no-results" class="no-results" style="display:none">No problems match your search.</div>
 </main>
 
@@ -515,9 +537,15 @@
   const counterEl = document.getElementById('counter');
   const noResultsEl = document.getElementById('no-results');
 
+  // Display order: grouped by category (in CATEGORIES order), numeric within each group.
+  // Prev/next in the detail view follows this same order.
+  const CAT_ORDER = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, i]));
+  const ORDERED = [...PROBLEMS].sort((a, b) =>
+    (CAT_ORDER[a.category] - CAT_ORDER[b.category]) || a.num.localeCompare(b.num, undefined, { numeric: true }));
+
   function getFiltered() {
     const q = state.search.toLowerCase().trim();
-    return PROBLEMS.filter(p => {
+    return ORDERED.filter(p => {
       if (state.category !== 'All' && p.category !== state.category) return false;
       if (!q) return true;
       return (p.title + ' ' + p.example + ' ' + p.body + ' ' + p.category).toLowerCase().includes(q);
@@ -527,23 +555,39 @@
   function render() {
     const items = getFiltered();
     gridEl.innerHTML = '';
-    items.forEach(p => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      applyCat(card, p.category);
-      card.innerHTML = `
-        <div class="card-num">№ ${p.num}</div>
-        <div class="card-title">${escapeHtml(p.title)}</div>
-        <div class="card-example">${escapeHtml(p.example)}</div>
-        <div class="card-category">${escapeHtml(p.category)}</div>
-      `;
-      card.onclick = () => openModal(p.num);
-      gridEl.appendChild(card);
+    const groups = CATEGORIES.slice(1)
+      .map(c => ({ cat: c.name, items: items.filter(p => p.category === c.name) }))
+      .filter(g => g.items.length);
+    groups.forEach(g => {
+      const section = document.createElement('section');
+      section.className = 'section';
+      applyCat(section, g.cat);
+      section.innerHTML = `<div class="section-head"><span class="section-title">${escapeHtml(g.cat)}</span>`
+        + `<span class="section-count">${g.items.length} ${g.items.length === 1 ? 'problem' : 'problems'}</span></div>`;
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      section.appendChild(grid);
+      gridEl.appendChild(section);
+      g.items.forEach(p => renderCard(p, grid));
     });
     noResultsEl.style.display = items.length === 0 ? 'block' : 'none';
     counterEl.textContent = items.length === PROBLEMS.length
       ? `${PROBLEMS.length} problems`
       : `${items.length} of ${PROBLEMS.length}`;
+  }
+
+  function renderCard(p, parent) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    applyCat(card, p.category);
+    card.innerHTML = `
+      <div class="card-num">№ ${p.num}</div>
+      <div class="card-title">${escapeHtml(p.title)}</div>
+      <div class="card-example">${escapeHtml(p.example)}</div>
+      <div class="card-category">${escapeHtml(p.category)}</div>
+    `;
+    card.onclick = () => openModal(p.num);
+    parent.appendChild(card);
   }
 
   function escapeHtml(s) {

@@ -84,6 +84,14 @@ h1, h2, h3, h4, h5, h6, p, li, span, div { color: var(--fg); }
   color: #ffffff !important;
 }
 
+.section-head {
+  display: flex; align-items: center; gap: 10px;
+  margin: 18px 0 12px; padding: 8px 14px;
+  background: var(--cat-bg); border-left: 5px solid var(--cat-accent); border-radius: 8px;
+}
+.section-head .section-title { font-size: 15px; font-weight: 700; color: var(--cat-ink) !important; }
+.section-head .section-count { font-size: 12px; color: var(--cat-ink) !important; opacity: 0.75; }
+
 .detail-header {
   margin-bottom: 10px;
 }
@@ -135,10 +143,15 @@ def markdown_body(text: str) -> str:
     return "\n".join(lines)
 
 
+# Display order: grouped by category (CATEGORIES order), numeric within each group.
+# Prev/next in the detail view follows this same order.
+ORDERED = sorted(PROBLEMS, key=lambda p: (CATEGORIES.index(p["category"]), int(p["num"])))
+
+
 def get_filtered(search: str, category: str):
     q = search.lower().strip()
     out = []
-    for p in PROBLEMS:
+    for p in ORDERED:
         if category != "All" and p["category"] != category:
             continue
         if q:
@@ -211,24 +224,34 @@ if st.session_state.current is None:
         st.info("No problems match your search.")
     else:
         cols_per_row = 3
-        for row_start in range(0, len(filtered), cols_per_row):
-            cols = st.columns(cols_per_row, gap="small")
-            for ci, p in enumerate(filtered[row_start : row_start + cols_per_row]):
-                with cols[ci]:
-                    st.markdown(
-                        f"""
+        for cat in CATEGORIES[1:]:
+            group = [p for p in filtered if p["category"] == cat]
+            if not group:
+                continue
+            st.markdown(
+                f"""<div class="section-head" style="{cat_vars(cat)}">
+<span class="section-title">{cat}</span>
+<span class="section-count">{len(group)} {'problem' if len(group) == 1 else 'problems'}</span></div>""",
+                unsafe_allow_html=True,
+            )
+            for row_start in range(0, len(group), cols_per_row):
+                cols = st.columns(cols_per_row, gap="small")
+                for ci, p in enumerate(group[row_start : row_start + cols_per_row]):
+                    with cols[ci]:
+                        st.markdown(
+                            f"""
 <div class="card" style="{cat_vars(p['category'])}">
   <div class="card-num">№ {p['num']}</div>
   <div class="card-title">{p['title']}</div>
   <div class="card-example">{p['example']}</div>
   <div class="card-category">{p['category']}</div>
 </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-                    if st.button("Read  →", key=f"open_{p['num']}", use_container_width=True):
-                        open_problem(p["num"])
-                        st.rerun()
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        if st.button("Read  →", key=f"open_{p['num']}", use_container_width=True):
+                            open_problem(p["num"])
+                            st.rerun()
 
 else:
     # --- DETAIL VIEW ---
@@ -242,7 +265,7 @@ else:
     idx_in_filter = next((i for i, x in enumerate(filtered) if x["num"] == num), -1)
     if idx_in_filter == -1:
         # current problem no longer matches filter; nav the full list instead
-        list_ctx = PROBLEMS
+        list_ctx = ORDERED
         idx_in_list = next((i for i, x in enumerate(list_ctx) if x["num"] == num), 0)
     else:
         list_ctx = filtered
