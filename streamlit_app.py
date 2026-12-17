@@ -287,6 +287,15 @@ def board_pdf(ss: dict) -> bytes:
                 ("New problems this solution might create" if risk else "", 8, True, grey),
                 (risk, 10, False, ink),
             ])
+    from PIL import Image
+
+    logos = ROOT / "assets" / "affiliations.webp"
+    with Image.open(logos) as im:
+        logo_w = full * 0.62
+        logo_h = logo_w * im.height / im.width
+    if pdf.get_y() + logo_h + 6 > pdf.h - 15:
+        pdf.add_page()
+    pdf.image(str(logos), x=pdf.l_margin + (full - logo_w) / 2, y=pdf.get_y() + 6, w=logo_w)
     return bytes(pdf.output())
 
 

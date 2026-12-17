@@ -342,6 +342,7 @@
     .pr-label { font-size: 8pt; font-weight: 700; color: #52606d; }
     .pr-text { white-space: pre-wrap; overflow-wrap: anywhere; }
     .pr-none { font-size: 9.5pt; color: #7b8794; margin-top: 8pt; }
+    .pr-logos { display: block; width: 62%; margin: 14pt auto 0; break-inside: avoid; }
     .pr-foot { font-size: 8pt; color: #7b8794; text-align: center; margin-top: 10pt; }
   }
 
@@ -931,6 +932,7 @@
           }).join('') : '<div class="pr-none">No solution cards attached.</div>'}
         </div>`;
       }).join('')}
+      <img class="pr-logos" src="assets/affiliations.webp" alt="SSI Lab, LeNS Lab, Department of Design, IIT Guwahati">
       <div class="pr-foot">Balance · Problem Explorer · Sustainability and Social Innovation Lab, Department of Design, IIT Guwahati</div>`;
     return Promise.all([...$('print-root').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
   }
