@@ -220,6 +220,36 @@
   .empty h2 { font-size: 18px; color: var(--fg); margin-bottom: 6px; }
   .empty .btn { margin-top: 16px; }
 
+  /* Problem statement (step 1 of the Balance Board) */
+  .statement {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+  }
+  .step { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); }
+  .step-2 { margin-bottom: 12px; }
+  .statement h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 2px 0 12px; }
+  .statement label { display: block; font-size: 13px; font-weight: 600; color: var(--fg-muted); margin-bottom: 4px; }
+  .statement textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--fg);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  .statement textarea:focus { outline: none; border-color: var(--sol-accent); box-shadow: 0 0 0 3px var(--sol-bg); }
+  .statement textarea::placeholder { color: #9aa5b1; font-style: italic; }
+  .statement-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
+  .statement-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--fg-dim); }
+  @media (max-width: 760px) { .statement-row { grid-template-columns: 1fr; } }
+
   /* Basket */
   .basket-bar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
@@ -414,9 +444,9 @@
     <div class="counter" id="counter"></div>
   </div>
   <nav class="tabs" id="tabs">
+    <button class="tab" data-view="basket">Balance Board <span class="badge" id="tab-n-basket">0</span></button>
     <button class="tab" data-view="problems">Problem cards <span class="badge" id="tab-n-problems"></span></button>
     <button class="tab" data-view="solutions">Solution cards <span class="badge" id="tab-n-solutions"></span></button>
-    <button class="tab" data-view="basket">Balance Board <span class="badge" id="tab-n-basket">0</span></button>
   </nav>
 </header>
 
@@ -433,6 +463,29 @@
   </section>
 
   <section id="view-basket" hidden>
+    <div class="statement">
+      <div class="step">Step 1</div>
+      <h2>What is the problem statement you are working on?</h2>
+      <label for="st-problem">Problem statement</label>
+      <textarea id="st-problem" data-field="problem" rows="3" placeholder="e.g. People tend to use disposable water bottles for drinking water at train stations and on trains, despite the availability of RO-purified water dispensers at train stations."></textarea>
+      <div class="statement-row">
+        <div>
+          <label for="st-unit">Unit of satisfaction</label>
+          <textarea id="st-unit" data-field="unit" rows="2" placeholder="e.g. Safe drinking water throughout a train journey."></textarea>
+        </div>
+        <div>
+          <label for="st-current">Current answer</label>
+          <textarea id="st-current" data-field="current" rows="2" placeholder="e.g. A disposable bottle, bought at the station or on board."></textarea>
+        </div>
+        <div>
+          <label for="st-unused">Unused alternative</label>
+          <textarea id="st-unused" data-field="unused" rows="2" placeholder="e.g. RO-purified water dispensers already installed at stations."></textarea>
+        </div>
+      </div>
+      <div class="statement-foot"><span id="st-saved">Saved in this browser as you type.</span>
+        <button class="btn plain" id="st-example">Fill in the example</button></div>
+    </div>
+    <div class="step step-2">Step 2 · Pick problem cards and attach solution cards</div>
     <div id="basket"></div>
   </section>
 </main>
@@ -672,8 +725,8 @@
     const el = $('basket');
     $('counter').textContent = `${basket.length} on the Balance Board`;
     if (!basket.length) {
-      el.innerHTML = `<div class="empty"><h2>Your Balance Board is empty</h2>
-        <p>Add problem cards to the board, then attach solution cards to each one.</p>
+      el.innerHTML = `<div class="empty"><h2>No problem cards on the board yet</h2>
+        <p>Choose the problem cards that apply to your problem statement, then attach solution cards to each one.</p>
         <button class="btn plain" id="b-browse">Browse problem cards</button></div>`;
       $('b-browse').onclick = () => setView('problems');
       return;
@@ -729,8 +782,41 @@
     });
   }
 
+  // ---------- Problem statement ----------
+  const STATEMENT_KEY = 'problem-explorer-statement-v1';
+  const STATEMENT_FIELDS = [
+    ['problem', 'Problem statement'], ['unit', 'Unit of satisfaction'],
+    ['current', 'Current answer'], ['unused', 'Unused alternative'],
+  ];
+  const STATEMENT_EXAMPLE = {
+    problem: 'People tend to use disposable water bottles for drinking water at train stations and on trains, despite the availability of RO-purified water dispensers at train stations.',
+    unit: 'Safe drinking water throughout a train journey.',
+    current: 'A disposable bottle, bought at the station or on board.',
+    unused: 'RO-purified water dispensers already installed at stations.',
+  };
+  let statement = {};
+  function initStatement() {
+    try { statement = JSON.parse(localStorage.getItem(STATEMENT_KEY)) || {}; } catch (e) {}
+    const inputs = [...document.querySelectorAll('.statement [data-field]')];
+    const save = () => { try { localStorage.setItem(STATEMENT_KEY, JSON.stringify(statement)); } catch (e) {} };
+    inputs.forEach(el => {
+      el.value = statement[el.dataset.field] || '';
+      el.addEventListener('input', () => { statement[el.dataset.field] = el.value; save(); });
+    });
+    $('st-example').onclick = () => {
+      if (inputs.some(el => el.value.trim()) && !confirm('Replace what you have written with the example?')) return;
+      statement = { ...STATEMENT_EXAMPLE };
+      inputs.forEach(el => { el.value = statement[el.dataset.field]; });
+      save();
+    };
+  }
+  function statementText() {
+    return STATEMENT_FIELDS.filter(([k]) => (statement[k] || '').trim())
+      .map(([k, label]) => `${label}: ${statement[k].trim()}`).join('\n');
+  }
+
   function copySummary(btn) {
-    const text = basket.map(b => {
+    const text = (statementText() ? statementText() + '\n\n' : '') + basket.map(b => {
       const p = P_BY[b.num];
       const sols = b.solutions.map(id => `  - ${S_BY[id].title} (impact ${S_BY[id].impact}): ${S_BY[id].description}`);
       return `Problem ${p.num}: ${p.title} (impact ${p.impact})\n  ${p.description}\n  Example: ${p.example}\n`
@@ -891,7 +977,8 @@
   $('tab-n-problems').textContent = PROBLEMS.length;
   $('tab-n-solutions').textContent = SOLUTIONS.length;
   saveBasket();
-  setView('problems');
+  initStatement();
+  setView('basket');
   openFromHash();
   window.addEventListener('hashchange', () => {
     const h = location.hash.replace('#', '');

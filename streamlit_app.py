@@ -185,6 +185,9 @@ if "basket" not in st.session_state:
     # The Balance Board: problem num -> list of attached solution ids (kept for this session)
     st.session_state.basket = {}
 basket = st.session_state.basket
+for _k in ("st_problem", "st_unit", "st_current", "st_unused"):
+    # re-assigning keeps the problem statement when its inputs are off screen in other views
+    st.session_state[_k] = st.session_state.get(_k, "")
 
 
 def open_problem(num: str):
@@ -230,7 +233,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-VIEWS = ["Problem cards", "Solution cards", "Balance Board"]
+VIEWS = ["Balance Board", "Problem cards", "Solution cards"]
 view = st.radio(
     "View",
     VIEWS,
@@ -270,8 +273,29 @@ if view == "Solution cards":
                 cols[ci].image(str(CARDS_DIR / "solutions" / f"{s['id']}.webp"), width="stretch")
 
 elif view == "Balance Board":
+    st.markdown(
+        "<div style='font-size:12px;font-weight:700;letter-spacing:0.08em;color:#1f6e4a'>STEP 1</div>"
+        "<h3 style='margin:0 0 6px'>What is the problem statement you are working on?</h3>",
+        unsafe_allow_html=True,
+    )
+    st.text_area(
+        "Problem statement",
+        key="st_problem",
+        height=90,
+        placeholder="e.g. People tend to use disposable water bottles for drinking water at train stations and on "
+        "trains, despite the availability of RO-purified water dispensers at train stations.",
+    )
+    s1, s2, s3 = st.columns(3)
+    s1.text_area("Unit of satisfaction", key="st_unit", height=80, placeholder="e.g. Safe drinking water throughout a train journey.")
+    s2.text_area("Current answer", key="st_current", height=80, placeholder="e.g. A disposable bottle, bought at the station or on board.")
+    s3.text_area("Unused alternative", key="st_unused", height=80, placeholder="e.g. RO-purified water dispensers already installed at stations.")
+    st.markdown(
+        "<div style='font-size:12px;font-weight:700;letter-spacing:0.08em;color:#1f6e4a;margin-top:14px'>"
+        "STEP 2 · PICK PROBLEM CARDS AND ATTACH SOLUTION CARDS</div>",
+        unsafe_allow_html=True,
+    )
     if not basket:
-        st.info("Your Balance Board is empty. Add problem cards to the board, then attach solution cards to each one.")
+        st.info("No problem cards on the board yet. Choose them in the Problem cards tab, then attach solution cards to each one here.")
     else:
         n_sol = sum(len(v) for v in basket.values())
         p_imp = sum(PROB_BY[n]["impact"] for n in basket)
