@@ -306,7 +306,44 @@
     font-size: 12px; line-height: 1; cursor: pointer;
   }
   .b-sol .x:hover { background: var(--sol-ink); color: #fff; }
+  .b-more {
+    display: block; width: 100%; padding: 18px; margin-bottom: 16px;
+    font: inherit; font-size: 15px; font-weight: 600; color: var(--fg-muted);
+    background: #fff; border: 2px dashed #cbd2d9; border-radius: 14px; cursor: pointer;
+  }
+  .b-more:hover { border-color: var(--fg-muted); color: var(--fg); background: #f8f9fb; }
   .b-none { font-size: 13px; color: var(--fg-dim); }
+
+  /* Print layout for "Download as PDF" */
+  #print-root { display: none; }
+  @media print {
+    @page { margin: 14mm; }
+    body > *:not(#print-root) { display: none !important; }
+    body { background: #fff; }
+    #print-root { display: block; font-size: 10.5pt; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .pr-head { display: flex; align-items: center; gap: 14px; border-bottom: 1.5pt solid #1f2933; padding-bottom: 8pt; margin-bottom: 12pt; }
+    .pr-head img { height: 30pt; }
+    .pr-h1 { font-size: 18pt; font-weight: 700; }
+    .pr-meta { font-size: 9pt; color: #52606d; }
+    .pr-h2 { font-size: 12pt; font-weight: 700; margin-bottom: 4pt; }
+    .pr-statement { border: 1pt solid #cbd2d9; border-radius: 6pt; padding: 9pt 11pt; margin-bottom: 12pt; break-inside: avoid; }
+    .pr-problem { border: 1pt solid var(--cat-accent); background: var(--cat-bg); border-radius: 8pt; padding: 10pt; margin-bottom: 12pt; }
+    .pr-row { display: flex; gap: 11pt; align-items: flex-start; }
+    .pr-keep { break-inside: avoid; }
+    .pr-sol { background: #fff; border: 1pt dashed #a6dcbf; border-radius: 6pt; padding: 8pt; margin-top: 8pt; }
+    .pr-card { width: 78pt; flex: 0 0 78pt; border-radius: 4pt; }
+    .pr-sol .pr-card { width: 62pt; flex-basis: 62pt; }
+    .pr-body { flex: 1; min-width: 0; }
+    .pr-kicker { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cat-ink); }
+    .pr-sol .pr-kicker { color: #1f6e4a; }
+    .pr-title { font-size: 12.5pt; font-weight: 700; margin: 1pt 0 2pt; }
+    .pr-desc { font-size: 9.5pt; color: #3e4c59; }
+    .pr-field { margin-top: 6pt; }
+    .pr-label { font-size: 8pt; font-weight: 700; color: #52606d; }
+    .pr-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .pr-none { font-size: 9.5pt; color: #7b8794; margin-top: 8pt; }
+    .pr-foot { font-size: 8pt; color: #7b8794; text-align: center; margin-top: 10pt; }
+  }
 
   /* Modals */
   .modal-backdrop {
@@ -757,11 +794,13 @@
     el.innerHTML = `<div class="basket-bar">
         <div class="summary"><b>${basket.length}</b> problem ${basket.length === 1 ? 'card' : 'cards'} (impact <b>${pImpact}</b>)
           · <b>${nSol}</b> solution ${nSol === 1 ? 'card' : 'cards'} attached (impact <b>${sImpact}</b>)</div>
+        <button class="btn on" id="b-pdf">Download as PDF</button>
         <button class="btn plain" id="b-copy">Copy as text</button>
         <button class="btn danger" id="b-clear">Clear board</button>
       </div>`;
     $('b-clear').onclick = () => { if (confirm('Remove all cards from the Balance Board?')) { basket = []; saveBasket(); render(); } };
     $('b-copy').onclick = e => copySummary(e.target);
+    $('b-pdf').onclick = () => downloadPdf();
 
     basket.forEach(b => {
       const p = P_BY[b.num];
@@ -822,6 +861,11 @@
       }; });
       el.appendChild(item);
     });
+    const more = document.createElement('button');
+    more.className = 'b-more';
+    more.textContent = '+ Add more problem cards';
+    more.onclick = () => { setView('problems'); window.scrollTo(0, 0); };
+    el.appendChild(more);
   }
 
   // ---------- Problem statement ----------
@@ -852,6 +896,53 @@
       save();
     };
   }
+  // ---------- PDF: build a print layout of the board, then use the browser's Save as PDF ----------
+  function buildPrintView() {
+    const esc = escapeHtml;
+    const field = (label, text) => (text || '').trim()
+      ? `<div class="pr-field"><span class="pr-label">${label}</span><div class="pr-text">${esc(text.trim())}</div></div>` : '';
+    const nSol = basket.reduce((n, b) => n + b.solutions.length, 0);
+    const pImpact = basket.reduce((n, b) => n + P_BY[b.num].impact, 0);
+    const sImpact = basket.reduce((n, b) => n + b.solutions.reduce((m, id) => m + S_BY[id].impact, 0), 0);
+    const st = STATEMENT_FIELDS.map(([k, label]) => field(label, statement[k])).join('');
+    $('print-root').innerHTML = `
+      <div class="pr-head"><img src="assets/balance-logo.png" alt="Balance"><div>
+        <div class="pr-h1">Balance Board</div>
+        <div class="pr-meta">${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
+          · ${basket.length} problem ${basket.length === 1 ? 'card' : 'cards'} (impact ${pImpact})
+          · ${nSol} solution ${nSol === 1 ? 'card' : 'cards'} (impact ${sImpact})</div></div></div>
+      ${st ? `<div class="pr-statement"><div class="pr-h2">Problem statement</div>${st}</div>` : ''}
+      ${basket.map(b => {
+        const p = P_BY[b.num], c = CAT[p.category] || {};
+        return `<div class="pr-problem" style="--cat-bg:${c.bg};--cat-accent:${c.accent};--cat-ink:${c.ink}">
+          <div class="pr-row pr-keep"><img class="pr-card" src="${pImg(p.num)}" alt=""><div class="pr-body">
+            <div class="pr-kicker">Problem card ${p.num} · ${esc(p.category)} · impact ${p.impact}</div>
+            <div class="pr-title">${esc(p.title)}</div>
+            <div class="pr-desc">${esc(p.description)}</div>
+            <div class="pr-desc"><i>Example: ${esc(p.example)}</i></div>
+            ${field('Reason for selecting', b.reason)}</div></div>
+          ${b.solutions.length ? b.solutions.map(id => {
+            const x = S_BY[id], n = b.notes[id] || {};
+            return `<div class="pr-row pr-sol pr-keep"><img class="pr-card" src="${sImg(id)}" alt=""><div class="pr-body">
+              <div class="pr-kicker">Solution card · impact ${x.impact}</div>
+              <div class="pr-title">${esc(x.title)}</div>
+              <div class="pr-desc">${esc(x.description)}</div>
+              ${field('Solution description', n.desc)}${field('New problems this solution might create', n.risks)}</div></div>`;
+          }).join('') : '<div class="pr-none">No solution cards attached.</div>'}
+        </div>`;
+      }).join('')}
+      <div class="pr-foot">Balance · Problem Explorer · Sustainability and Social Innovation Lab, Department of Design, IIT Guwahati</div>`;
+    return Promise.all([...$('print-root').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  }
+  function downloadPdf() {
+    buildPrintView().then(() => {
+      const old = document.title;
+      document.title = 'Balance Board';   // becomes the suggested file name
+      window.print();
+      document.title = old;
+    });
+  }
+
   function statementText() {
     return STATEMENT_FIELDS.filter(([k]) => (statement[k] || '').trim())
       .map(([k, label]) => `${label}: ${statement[k].trim()}`).join('\n');
@@ -1082,5 +1173,6 @@
     else if (h !== state.current) openFromHash();
   });
 </script>
+<div id="print-root" aria-hidden="true"></div>
 </body>
 </html>

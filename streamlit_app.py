@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 
 import streamlit as st
@@ -204,6 +205,91 @@ def close_problem():
         del st.query_params["p"]
 
 
+def board_pdf(ss: dict) -> bytes:
+    """The Balance Board as a PDF: statement, problem cards, attached solution cards and notes."""
+    from fpdf import FPDF
+
+    pdf = FPDF(format="A4")
+    pdf.set_auto_page_break(True, margin=15)
+    pdf.set_margins(15, 15, 15)
+    fonts = ROOT / "assets" / "fonts"
+    pdf.add_font("Noto", "", str(fonts / "NotoSans-Regular.ttf"))
+    pdf.add_font("Noto", "B", str(fonts / "NotoSans-Bold.ttf"))
+    pdf.add_page()
+    full = pdf.epw
+
+    def text(txt, size=10, bold=False, color=(31, 41, 51), x=None, w=None):
+        pdf.set_font("Noto", "B" if bold else "", size)
+        pdf.set_text_color(*color)
+        if x is not None:
+            pdf.set_x(x)
+        pdf.multi_cell(w or (full - (pdf.get_x() - pdf.l_margin)), size * 0.48, txt, align="L", new_x="LMARGIN", new_y="NEXT")
+
+    def card(img, img_w, lines):
+        """A card image on the left with text lines on the right, kept together on one page where it fits."""
+        img_h = img_w * 1108 / 800
+        if pdf.get_y() + img_h > pdf.h - 15:
+            pdf.add_page()
+        top, page = pdf.get_y(), pdf.page
+        pdf.image(str(img), x=pdf.l_margin, y=top, w=img_w)
+        x = pdf.l_margin + img_w + 5
+        for txt, size, bold, color in lines:
+            if txt:
+                text(txt, size, bold, color, x=x, w=full - img_w - 5)
+        if pdf.page == page:
+            pdf.set_y(max(pdf.get_y(), top + img_h))
+        pdf.ln(4)
+
+    n_sol = sum(len(v) for v in basket.values())
+    p_imp = sum(PROB_BY[n]["impact"] for n in basket)
+    s_imp = sum(SOL_BY[i]["impact"] for v in basket.values() for i in v)
+    text("Balance Board", 20, True)
+    text(
+        f"{date.today():%d %B %Y} · {len(basket)} problem cards (impact {p_imp}) · {n_sol} solution cards (impact {s_imp})",
+        9, color=(82, 96, 109),
+    )
+    pdf.ln(4)
+    grey, ink, green = (82, 96, 109), (31, 41, 51), (31, 110, 74)
+    fields = [("Problem statement", "st_problem"), ("Unit of satisfaction", "st_unit"),
+              ("Current answer", "st_current"), ("Unused alternative", "st_unused")]
+    for label, key in fields:
+        if ss.get(key, "").strip():
+            text(label, 8, True, grey)
+            text(ss[key].strip(), 10)
+            pdf.ln(1.5)
+    for num, sols in basket.items():
+        p = PROB_BY[num]
+        pdf.ln(3)
+        pdf.set_draw_color(203, 210, 217)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + full, pdf.get_y())
+        pdf.ln(4)
+        why = ss.get(f"why_{num}", "").strip()
+        card(CARDS_DIR / f"{num}.webp", 30, [
+            (f"PROBLEM CARD {num} · {p['category'].upper()} · IMPACT {p['impact']}", 7.5, True, grey),
+            (p["title"], 13, True, ink),
+            (p["description"], 9.5, False, grey),
+            (f"Example: {p['example']}", 9.5, False, grey),
+            ("Reason for selecting" if why else "", 8, True, grey),
+            (why, 10, False, ink),
+        ])
+        if not sols:
+            text("No solution cards attached.", 9.5, color=grey)
+        for sid in sols:
+            s = SOL_BY[sid]
+            desc = ss.get(f"soldesc_{num}_{sid}", "").strip()
+            risk = ss.get(f"solrisk_{num}_{sid}", "").strip()
+            card(CARDS_DIR / "solutions" / f"{sid}.webp", 22, [
+                (f"SOLUTION CARD · IMPACT {s['impact']}", 7.5, True, green),
+                (s["title"], 12, True, ink),
+                (s["description"], 9.5, False, grey),
+                ("Solution description" if desc else "", 8, True, grey),
+                (desc, 10, False, ink),
+                ("New problems this solution might create" if risk else "", 8, True, grey),
+                (risk, 10, False, ink),
+            ])
+    return bytes(pdf.output())
+
+
 def toggle_basket(num: str):
     if num in basket:
         del basket[num]
@@ -237,9 +323,12 @@ st.markdown(
 )
 
 VIEWS = ["Balance Board", "Problem cards", "Solution cards"]
+if "goto_view" in st.session_state:
+    st.session_state.view = st.session_state.pop("goto_view")
 view = st.radio(
     "View",
     VIEWS,
+    key="view",
     horizontal=True,
     label_visibility="collapsed",
     format_func=lambda v: f"{v} ({len(basket)})" if v == "Balance Board" else v,
@@ -341,6 +430,14 @@ elif view == "Balance Board":
         st.caption(
             f"**{len(basket)}** problem cards (impact **{p_imp}**) · **{n_sol}** solution cards attached (impact **{s_imp}**)"
         )
+        st.download_button(
+            "Download as PDF",
+            # the file is built on click, outside the script run, so hand it a copy of the notes
+            data=lambda ss={k: v for k, v in st.session_state.items() if isinstance(v, str)}: board_pdf(ss),
+            file_name="balance-board.pdf",
+            mime="application/pdf",
+            key="dl_pdf",
+        )
         for num in list(basket):
             p = PROB_BY[num]
             st.markdown("<hr style='margin:10px 0;border-color:#e4e7eb'>", unsafe_allow_html=True)
@@ -386,6 +483,10 @@ elif view == "Balance Board":
                             height=70,
                             placeholder="What new problems could arise if this solution is adopted?",
                         )
+    st.markdown("<hr style='margin:10px 0;border-color:#e4e7eb'>", unsafe_allow_html=True)
+    if st.button("+ Add more problem cards", key="add_more", width="stretch"):
+        st.session_state.goto_view = "Problem cards"
+        st.rerun()
 
 elif st.session_state.current is None:
     # --- GRID VIEW ---
