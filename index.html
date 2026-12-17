@@ -314,6 +314,8 @@
   .b-more:hover { border-color: var(--fg-muted); color: var(--fg); background: #f8f9fb; }
   .b-none { font-size: 13px; color: var(--fg-dim); }
 
+  .visit-count { text-align: center; font-size: 12.5px; color: var(--fg-dim); margin-top: 10px; }
+
   /* Buy Balance */
   .buy { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; max-width: 980px; margin: 0 auto; align-items: start; }
   .buy-side { display: flex; flex-direction: column; gap: 18px; }
@@ -604,6 +606,7 @@
 
 <footer class="affiliations">
   <img src="assets/affiliations.webp" alt="SSi Lab (Sustainability and Social Innovation Lab) · LeNS Lab, IIT Guwahati, LeNS-India · Department of Design, Indian Institute of Technology Guwahati">
+  <div class="visit-count" id="visit-count" hidden></div>
 </footer>
 
 <!-- Problem detail -->
@@ -1234,16 +1237,25 @@
 </script>
 <div id="print-root" aria-hidden="true"></div>
 <script>
-  // Visitor counting with GoatCounter (no cookies). Put the site code chosen at goatcounter.com
-  // between the quotes, e.g. 'balance-explorer' for balance-explorer.goatcounter.com. Empty = counting off.
-  const GOATCOUNTER_CODE = '';
-  if (GOATCOUNTER_CODE && location.protocol.startsWith('http')) {
-    const gc = document.createElement('script');
-    gc.async = true;
-    gc.src = 'https://gc.zgo.at/count.js';
-    gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
-    document.body.appendChild(gc);
-  }
+  // Visible visit counter (Abacus, a free counting service; no account, no cookies).
+  // Each browser session adds one visit; reloads within the session only read the total.
+  (function () {
+    if (!location.protocol.startsWith('http')) return;   // not when the file is opened locally
+    const base = 'https://abacus.jasoncameron.dev/', key = '/c26m9ph2mm-ai.github.io/problem-explorer';
+    let counted = false;
+    try { counted = sessionStorage.getItem('pe-counted') === '1'; } catch (e) {}
+    const once = action => fetch(base + action + key).then(r => r.ok ? r.json() : Promise.reject());
+    // the service sometimes fails on the first call, so try a second time before giving up
+    const read = action => once(action).catch(() => new Promise(ok => setTimeout(ok, 1500)).then(() => once(action)));
+    (counted ? read('get') : read('hit').then(d => { try { sessionStorage.setItem('pe-counted', '1'); } catch (e) {} return d; }))
+      .then(d => {
+        if (typeof d.value !== 'number') return;
+        const el = document.getElementById('visit-count');
+        el.textContent = d.value.toLocaleString() + (d.value === 1 ? ' visit' : ' visits') + ' since 17 December 2026';
+        el.hidden = false;
+      })
+      .catch(() => {});   // service unreachable: the page simply shows no count
+  })();
 </script>
 </body>
 </html>
