@@ -6,22 +6,21 @@
 <title>Problem Explorer — Sustainability & Social Innovation</title>
 <style>
   :root {
-    --bg: #0f1419;
-    --bg-alt: #161c26;
-    --bg-card: #1c232f;
-    --bg-hover: #252d3c;
-    --fg: #e8ecf1;
-    --fg-muted: #9aa4b2;
-    --fg-dim: #6b7280;
-    --accent: #4cc9a1;
-    --accent-2: #7aa8ff;
-    --border: #2a3240;
-    --cat-design: #f59e0b;
-    --cat-env: #4cc9a1;
-    --cat-market: #a78bfa;
-    --cat-society: #f472b6;
-    --cat-ops: #60a5fa;
-    --shadow: 0 10px 30px rgba(0,0,0,0.4);
+    --bg: #ffffff;
+    --bg-alt: #ffffff;
+    --bg-card: #fafbfc;
+    --bg-hover: #f2f4f7;
+    --fg: #1f2933;
+    --fg-muted: #52606d;
+    --fg-dim: #7b8794;
+    --accent: #6cbf9b;
+    --accent-ink: #1f7a52;
+    --border: #e4e7eb;
+    --shadow: 0 10px 28px rgba(31,41,51,0.08);
+    /* Per-category pastel tokens; set on elements via --cat-bg / --cat-accent / --cat-ink */
+    --cat-bg: #f5f7fa;
+    --cat-accent: #cbd2d9;
+    --cat-ink: #3e4c59;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,7 +39,7 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    background: rgba(15,20,25,0.95);
+    background: rgba(255,255,255,0.92);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
     padding: 18px 24px;
@@ -61,7 +60,7 @@
     letter-spacing: -0.01em;
     flex: 0 0 auto;
   }
-  h1 .accent { color: var(--accent); }
+  h1 .accent { color: var(--accent-ink); }
   h1 .sub { color: var(--fg-muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
 
   .search-wrap {
@@ -115,23 +114,30 @@
 
   .filter-chip {
     padding: 6px 14px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    background: var(--cat-bg);
+    border: 1px solid var(--cat-accent);
     border-radius: 999px;
-    color: var(--fg-muted);
+    color: var(--cat-ink);
+    font-family: inherit;
     font-size: 13px;
     cursor: pointer;
     transition: all 0.15s;
     user-select: none;
   }
   .filter-chip:hover {
-    background: var(--bg-hover);
-    color: var(--fg);
+    filter: brightness(0.97);
+    box-shadow: 0 0 0 1px var(--cat-accent);
   }
   .filter-chip.active {
-    background: var(--fg);
-    color: var(--bg);
-    border-color: var(--fg);
+    background: var(--cat-accent);
+    color: var(--cat-ink);
+    border-color: var(--cat-ink);
+    font-weight: 600;
+  }
+  .filter-chip .count {
+    margin-left: 6px;
+    font-size: 11px;
+    opacity: 0.75;
   }
   .filter-chip .dot {
     display: inline-block;
@@ -149,8 +155,8 @@
   }
 
   .card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    background: var(--cat-bg);
+    border: 1px solid var(--cat-accent);
     border-radius: 12px;
     padding: 18px;
     cursor: pointer;
@@ -165,17 +171,18 @@
     content: "";
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 3px;
-    background: var(--cat-color, var(--accent));
+    height: 4px;
+    background: var(--cat-accent);
   }
   .card:hover {
     transform: translateY(-2px);
-    border-color: var(--cat-color, var(--accent));
+    border-color: var(--cat-ink);
     box-shadow: var(--shadow);
   }
   .card-num {
     font-size: 11px;
-    color: var(--fg-dim);
+    color: var(--cat-ink);
+    opacity: 0.7;
     font-weight: 600;
     letter-spacing: 0.1em;
   }
@@ -192,8 +199,12 @@
     flex: 1;
   }
   .card-category {
-    font-size: 11px;
-    color: var(--cat-color, var(--accent));
+    align-self: flex-start;
+    font-size: 10.5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--cat-accent);
+    color: var(--cat-ink);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -209,7 +220,7 @@
   .modal-backdrop {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.75);
+    background: rgba(31,41,51,0.35);
     backdrop-filter: blur(4px);
     z-index: 100;
     display: none;
@@ -229,7 +240,8 @@
     width: 100%;
     box-shadow: var(--shadow);
     animation: slide-in 0.2s ease-out;
-    border-top: 4px solid var(--cat-color, var(--accent));
+    border-top: 6px solid var(--cat-accent);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - 80px);
@@ -241,7 +253,8 @@
 
   .modal-header {
     padding: 24px 28px 16px;
-    border-bottom: 1px solid var(--border);
+    background: var(--cat-bg);
+    border-bottom: 1px solid var(--cat-accent);
     display: flex;
     align-items: flex-start;
     gap: 16px;
@@ -249,7 +262,8 @@
   .modal-header-main { flex: 1; }
   .modal-num {
     font-size: 12px;
-    color: var(--fg-dim);
+    color: var(--cat-ink);
+    opacity: 0.75;
     font-weight: 600;
     letter-spacing: 0.1em;
     margin-bottom: 4px;
@@ -265,15 +279,15 @@
     font-size: 11px;
     padding: 3px 10px;
     border-radius: 999px;
-    background: var(--cat-color, var(--accent));
-    color: var(--bg);
+    background: var(--cat-accent);
+    color: var(--cat-ink);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
   .modal-close {
-    background: transparent;
-    border: 1px solid var(--border);
+    background: #ffffff;
+    border: 1px solid var(--cat-accent);
     color: var(--fg-muted);
     width: 36px;
     height: 36px;
@@ -304,7 +318,7 @@
   }
   .modal-example-val {
     font-size: 17px;
-    color: var(--accent-2);
+    color: var(--cat-ink);
     font-weight: 500;
     margin-bottom: 20px;
     padding-bottom: 20px;
@@ -312,7 +326,7 @@
   }
   .modal-content h2 {
     font-size: 15px;
-    color: var(--accent);
+    color: var(--cat-ink);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -340,7 +354,7 @@
     content: "›";
     position: absolute;
     left: 0;
-    color: var(--accent);
+    color: var(--cat-ink);
     font-weight: 700;
   }
 
@@ -367,8 +381,8 @@
     gap: 6px;
   }
   .nav-btn:hover:not(:disabled) {
-    background: var(--bg-hover);
-    border-color: var(--accent);
+    background: var(--cat-bg);
+    border-color: var(--cat-accent);
   }
   .nav-btn:disabled {
     opacity: 0.4;
@@ -458,15 +472,23 @@
 
 <script src="data.js"></script>
 <script>
+  // Pastel palette, one family per problem category:
+  //   bg = card/header tint, accent = borders & pills, ink = readable text on the tint
   const CATEGORIES = [
-    { name: 'All', color: '#e8ecf1' },
-    { name: 'Design & Durability', color: '#f59e0b' },
-    { name: 'Environment & Resources', color: '#4cc9a1' },
-    { name: 'Market & Economy', color: '#a78bfa' },
-    { name: 'Society & Ethics', color: '#f472b6' },
-    { name: 'Operations & Behavior', color: '#60a5fa' },
+    { name: 'All',                     bg: '#f5f7fa', accent: '#cbd2d9', ink: '#3e4c59' },
+    { name: 'Design & Durability',     bg: '#fff3e2', accent: '#f8cf98', ink: '#8a5212' },
+    { name: 'Environment & Resources', bg: '#e8f6ee', accent: '#a6dcbf', ink: '#1f6e4a' },
+    { name: 'Market & Economy',        bg: '#f0ecfb', accent: '#c9bdf0', ink: '#523e9c' },
+    { name: 'Society & Ethics',        bg: '#fdeaf0', accent: '#f3b8cb', ink: '#9b3358' },
+    { name: 'Operations & Behavior',   bg: '#e7f1fb', accent: '#aecdee', ink: '#285d93' },
   ];
-  const CAT_COLOR = Object.fromEntries(CATEGORIES.map(c => [c.name, c.color]));
+  const CAT = Object.fromEntries(CATEGORIES.map(c => [c.name, c]));
+  function applyCat(el, name) {
+    const c = CAT[name] || CAT['All'];
+    el.style.setProperty('--cat-bg', c.bg);
+    el.style.setProperty('--cat-accent', c.accent);
+    el.style.setProperty('--cat-ink', c.ink);
+  }
 
   let state = { search: '', category: 'All', current: null };
 
@@ -476,11 +498,10 @@
     const btn = document.createElement('button');
     btn.className = 'filter-chip' + (cat.name === 'All' ? ' active' : '');
     btn.dataset.cat = cat.name;
-    if (cat.name !== 'All') {
-      btn.innerHTML = `<span class="dot" style="background:${cat.color}"></span>${cat.name}`;
-    } else {
-      btn.textContent = cat.name;
-    }
+    applyCat(btn, cat.name);
+    const n = cat.name === 'All' ? PROBLEMS.length : PROBLEMS.filter(p => p.category === cat.name).length;
+    btn.innerHTML = (cat.name !== 'All' ? `<span class="dot" style="background:${cat.ink}"></span>` : '')
+      + `${cat.name}<span class="count">${n}</span>`;
     btn.onclick = () => {
       state.category = cat.name;
       document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('active', c.dataset.cat === cat.name));
@@ -509,7 +530,7 @@
     items.forEach(p => {
       const card = document.createElement('div');
       card.className = 'card';
-      card.style.setProperty('--cat-color', CAT_COLOR[p.category]);
+      applyCat(card, p.category);
       card.innerHTML = `
         <div class="card-num">№ ${p.num}</div>
         <div class="card-title">${escapeHtml(p.title)}</div>
@@ -574,10 +595,7 @@
     const p = PROBLEMS.find(x => x.num === num);
     if (!p) return;
     state.current = num;
-    const color = CAT_COLOR[p.category];
-    modalEl.style.setProperty('--cat-color', color);
-    mCat.style.setProperty('--cat-color', color);
-    mCat.style.background = color;
+    applyCat(modalEl, p.category);
     mNum.textContent = `№ ${p.num}`;
     mTitle.textContent = p.title;
     mCat.textContent = p.category;

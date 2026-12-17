@@ -22,27 +22,35 @@ CATEGORIES = [
     "Society & Ethics",
     "Operations & Behavior",
 ]
+# Pastel palette, one family per problem category:
+#   bg = card tint, accent = borders & pills, ink = readable text on the tint
 CAT_COLORS = {
-    "Design & Durability": "#f59e0b",
-    "Environment & Resources": "#4cc9a1",
-    "Market & Economy": "#a78bfa",
-    "Society & Ethics": "#f472b6",
-    "Operations & Behavior": "#60a5fa",
+    "Design & Durability":     {"bg": "#fff3e2", "accent": "#f8cf98", "ink": "#8a5212"},
+    "Environment & Resources": {"bg": "#e8f6ee", "accent": "#a6dcbf", "ink": "#1f6e4a"},
+    "Market & Economy":        {"bg": "#f0ecfb", "accent": "#c9bdf0", "ink": "#523e9c"},
+    "Society & Ethics":        {"bg": "#fdeaf0", "accent": "#f3b8cb", "ink": "#9b3358"},
+    "Operations & Behavior":   {"bg": "#e7f1fb", "accent": "#aecdee", "ink": "#285d93"},
 }
+
+
+def cat_vars(category: str) -> str:
+    c = CAT_COLORS[category]
+    return f"--cat-bg:{c['bg']};--cat-accent:{c['accent']};--cat-ink:{c['ink']}"
+
 
 st.markdown(
     """
 <style>
-:root { --fg:#e8ecf1; --muted:#9aa4b2; --dim:#6b7280; --bg-card:#1c232f; --border:#2a3240; }
-.stApp { background:#0f1419; }
+:root { --fg:#1f2933; --muted:#52606d; --dim:#7b8794; --bg-card:#fafbfc; --border:#e4e7eb; }
+.stApp { background:#ffffff; }
 .block-container { padding-top: 2rem; max-width: 1400px; }
 h1, h2, h3, h4, h5, h6, p, li, span, div { color: var(--fg); }
 [data-testid="stMarkdownContainer"] p { color: var(--fg); }
 
 .card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--accent, #4cc9a1);
+  background: var(--cat-bg, var(--bg-card));
+  border: 1px solid var(--cat-accent, var(--border));
+  border-top: 4px solid var(--cat-accent, #cbd2d9);
   border-radius: 12px;
   padding: 16px 18px 12px;
   margin-bottom: 8px;
@@ -51,14 +59,16 @@ h1, h2, h3, h4, h5, h6, p, li, span, div { color: var(--fg); }
   flex-direction: column;
   gap: 8px;
 }
-.card-num { font-size: 11px; color: var(--dim); font-weight: 600; letter-spacing: 0.1em; }
+.card-num { font-size: 11px; color: var(--cat-ink, var(--dim)); opacity: 0.7; font-weight: 600; letter-spacing: 0.1em; }
 .card-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
 .card-example { font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1; }
 .card-category {
+  align-self: flex-start; padding: 2px 9px; border-radius: 999px;
+  background: var(--cat-accent); color: var(--cat-ink) !important;
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
 }
 .stButton > button {
-  background: #252d3c !important;
+  background: #ffffff !important;
   border: 1px solid var(--border) !important;
   color: var(--fg) !important;
   border-radius: 8px !important;
@@ -66,12 +76,12 @@ h1, h2, h3, h4, h5, h6, p, li, span, div { color: var(--fg); }
   font-size: 13px !important;
 }
 .stButton > button:hover {
-  background: #2f394b !important;
+  background: #f2f4f7 !important;
   border-color: var(--muted) !important;
 }
 .stButton.primary-btn > button {
   background: var(--fg) !important;
-  color: #0f1419 !important;
+  color: #ffffff !important;
 }
 
 .detail-header {
@@ -87,15 +97,16 @@ h1, h2, h3, h4, h5, h6, p, li, span, div { color: var(--fg); }
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #0f1419;
+  background: var(--cat-accent);
+  color: var(--cat-ink) !important;
 }
 .detail-example-label { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 18px; font-weight: 600; }
-.detail-example-val { font-size: 18px; color: #7aa8ff; font-weight: 500; margin-bottom: 6px; }
-.detail-body h2 { font-size: 15px; color: #4cc9a1; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 22px; margin-bottom: 8px; }
+.detail-example-val { font-size: 18px; color: var(--cat-ink) !important; font-weight: 500; margin-bottom: 6px; }
+.detail-body h2 { font-size: 15px; color: var(--cat-ink); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 22px; margin-bottom: 8px; }
 .detail-body ul { padding-left: 20px; }
 .detail-body li { margin-bottom: 4px; }
 
-[data-testid="stSidebar"] { background: #161c26; }
+[data-testid="stSidebar"] { background: #f5f7fa; }
 [data-testid="stSidebar"] .stMarkdown { color: var(--fg); }
 </style>
 """,
@@ -164,8 +175,8 @@ def close_problem():
 top_l, top_r = st.columns([3, 2])
 with top_l:
     st.markdown(
-        "<h1 style='margin-bottom:0;font-size:28px'>Problem <span style='color:#4cc9a1'>Explorer</span></h1>"
-        "<p style='color:#9aa4b2;margin-top:4px;margin-bottom:18px'>37 case studies in sustainability & social innovation</p>",
+        "<h1 style='margin-bottom:0;font-size:28px'>Problem <span style='color:#1f6e4a'>Explorer</span></h1>"
+        "<p style='color:#52606d;margin-top:4px;margin-bottom:18px'>37 case studies in sustainability & social innovation</p>",
         unsafe_allow_html=True,
     )
 
@@ -204,14 +215,13 @@ if st.session_state.current is None:
             cols = st.columns(cols_per_row, gap="small")
             for ci, p in enumerate(filtered[row_start : row_start + cols_per_row]):
                 with cols[ci]:
-                    color = CAT_COLORS[p["category"]]
                     st.markdown(
                         f"""
-<div class="card" style="--accent:{color}">
+<div class="card" style="{cat_vars(p['category'])}">
   <div class="card-num">№ {p['num']}</div>
   <div class="card-title">{p['title']}</div>
   <div class="card-example">{p['example']}</div>
-  <div class="card-category" style="color:{color}">{p['category']}</div>
+  <div class="card-category">{p['category']}</div>
 </div>
                         """,
                         unsafe_allow_html=True,
@@ -255,7 +265,7 @@ else:
             st.button("◂", disabled=True, use_container_width=True, key="prev_disabled")
     with nav_count:
         st.markdown(
-            f"<div style='text-align:center;color:#9aa4b2;font-size:13px;padding-top:8px'>{idx_in_list + 1} / {len(list_ctx)}</div>",
+            f"<div style='text-align:center;color:#52606d;font-size:13px;padding-top:8px'>{idx_in_list + 1} / {len(list_ctx)}</div>",
             unsafe_allow_html=True,
         )
     with nav_next:
@@ -266,18 +276,20 @@ else:
         else:
             st.button("▸", disabled=True, use_container_width=True, key="next_disabled")
 
-    st.markdown("<hr style='margin:16px 0 8px;border-color:#2a3240'>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin:16px 0 8px;border-color:#e4e7eb'>", unsafe_allow_html=True)
 
-    color = CAT_COLORS[p["category"]]
+    cv = cat_vars(p["category"])
     st.markdown(
         f"""
-<div class="detail-header">
+<div class="detail-header" style="{cv};background:var(--cat-bg);border:1px solid var(--cat-accent);border-radius:12px;padding:18px 20px">
   <div class="detail-num">№ {p['num']}</div>
   <div class="detail-title">{p['title']}</div>
-  <span class="detail-cat" style="background:{color}">{p['category']}</span>
+  <span class="detail-cat">{p['category']}</span>
 </div>
+<div style="{cv}">
 <div class="detail-example-label">Example</div>
 <div class="detail-example-val">{p['example']}</div>
+</div>
         """,
         unsafe_allow_html=True,
     )
