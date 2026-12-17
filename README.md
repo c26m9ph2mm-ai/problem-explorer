@@ -7,7 +7,7 @@ Companion to [sustainability-and-social-innovation.com/balance](https://sustaina
 ## Features
 
 - 37 illustrated problem cards, each with a case study, color-coded across 5 categories
-- 65 illustrated solution cards, grouped by impact level
+- 65 illustrated solution cards, grouped by impact level, each with a sourced case study
 - Balance Board: add problem cards, then attach solution cards to each (saved in the browser)
 - Full-text search + category filter
 - Deep-linkable cards (URL hash)

@@ -257,9 +257,38 @@ else:
 filtered = get_filtered(search, category)
 
 # ---------------- main ----------------
-if view == "Solution cards":
+if view == "Solution cards" and st.session_state.get("sol_current") in SOL_BY:
+    # --- SOLUTION DETAIL ---
+    s = SOL_BY[st.session_state.sol_current]
+    if st.button("← Back to solution cards"):
+        st.session_state.sol_current = None
+        st.rerun()
+    img_col, head_col = st.columns([1, 5])
+    img_col.image(str(CARDS_DIR / "solutions" / f"{s['id']}.webp"), width="stretch")
+    head_col.markdown(
+        f"""
+<div class="detail-header" style="{SOL_VARS};background:var(--cat-bg);border:1px solid var(--cat-accent);border-radius:12px;padding:18px 20px">
+  <div class="detail-num">SOLUTION CARD · IMPACT {s['impact']} · NO. {s['no']}</div>
+  <div class="detail-title">{s['title']}</div>
+  <div style="color:#52606d">{s['description']}</div>
+</div>
+<div style="{SOL_VARS}">
+<div class="detail-example-label">Example</div>
+<div class="detail-example-val">{s.get('example', '')}</div>
+</div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(markdown_body(s.get("body", "")))
+    if s.get("sources"):
+        st.markdown("## Sources\n" + "\n".join(f"1. [{x['title']}]({x['url']})" for x in s["sources"]))
+
+elif view == "Solution cards":
     q = st.text_input("Search solutions", placeholder="Search solution cards…", label_visibility="collapsed").lower().strip()
-    sols = [s for s in SOLUTIONS if q in (s["title"] + " " + s["description"]).lower()]
+    sols = [
+        s for s in SOLUTIONS
+        if q in (s["title"] + " " + s["description"] + " " + s.get("example", "") + " " + s.get("body", "")).lower()
+    ]
     if not sols:
         st.info("No solution cards match your search.")
     for level in IMPACT_LEVELS:
@@ -270,7 +299,13 @@ if view == "Solution cards":
         for row_start in range(0, len(group), 5):
             cols = st.columns(5, gap="small")
             for ci, s in enumerate(group[row_start : row_start + 5]):
-                cols[ci].image(str(CARDS_DIR / "solutions" / f"{s['id']}.webp"), width="stretch")
+                with cols[ci]:
+                    st.image(str(CARDS_DIR / "solutions" / f"{s['id']}.webp"), width="stretch")
+                    if s.get("body"):
+                        st.caption(s["example"])
+                        if st.button("Read  →", key=f"sopen_{s['id']}", width="stretch"):
+                            st.session_state.sol_current = s["id"]
+                            st.rerun()
 
 elif view == "Balance Board":
     st.markdown(

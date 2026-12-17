@@ -369,6 +369,10 @@
   .modal-content ul { list-style: none; margin-bottom: 12px; }
   .modal-content li { position: relative; padding-left: 18px; margin-bottom: 6px; font-size: 14.5px; }
   .modal-content li::before { content: "›"; position: absolute; left: 0; color: var(--cat-ink); font-weight: 700; }
+  .modal-content ol.sources { margin: 0 0 12px 20px; font-size: 13.5px; }
+  .modal-content ol.sources li { padding-left: 2px; margin-bottom: 4px; }
+  .modal-content ol.sources li::before { content: none; }
+  .modal-content ol.sources a { color: var(--cat-ink); word-break: break-word; }
   .modal-footer {
     padding: 14px 28px;
     border-top: 1px solid var(--border);
@@ -696,7 +700,7 @@
   // ---------- Solution cards ----------
   function filteredSolutions(q) {
     q = q.toLowerCase().trim();
-    return SOLUTIONS.filter(s => matches(q, s.title, s.description, 'impact ' + s.impact));
+    return SOLUTIONS.filter(s => matches(q, s.title, s.description, s.example || '', s.body || '', 'impact ' + s.impact));
   }
   function renderSolutions() {
     const items = filteredSolutions(state.search);
@@ -709,8 +713,10 @@
       group.forEach(s => {
         const card = document.createElement('div');
         card.className = 'card';
-        card.innerHTML = `<img class="card-img" src="${sImg(s.id)}" alt="${escapeHtml(s.title)}: ${escapeHtml(s.description)}" loading="lazy">`;
-        card.querySelector('img').onclick = () => openZoom(sImg(s.id), s.title);
+        card.innerHTML = `<img class="card-img" src="${sImg(s.id)}" alt="${escapeHtml(s.title)}: ${escapeHtml(s.description)}" loading="lazy">`
+          + (s.example ? `<div class="card-meta"><div class="card-example">${escapeHtml(s.example)}</div></div>` : '');
+        card.onclick = () => openSolution(s.id);
+        card.style.cursor = 'pointer';
         sec.querySelector('.grid').appendChild(card);
       });
       el.appendChild(sec);
@@ -774,7 +780,7 @@
       item.querySelector('.b-problem img').onclick = () => openModal(p.num);
       item.querySelector('[data-act="remove"]').onclick = () => toggleBasket(p.num);
       item.querySelector('[data-act="pick"]').onclick = () => openPicker(p.num);
-      item.querySelectorAll('[data-zoom]').forEach(i => { i.onclick = () => openZoom(sImg(i.dataset.zoom), S_BY[i.dataset.zoom].title); });
+      item.querySelectorAll('[data-zoom]').forEach(i => { i.onclick = () => openSolution(i.dataset.zoom, b.solutions); });
       item.querySelectorAll('[data-detach]').forEach(x => { x.onclick = () => {
         b.solutions = b.solutions.filter(id => id !== x.dataset.detach); saveBasket(); render();
       }; });
@@ -903,6 +909,7 @@
     $('m-title').textContent = p.title;
     $('m-desc').textContent = p.description;
     $('m-cat').textContent = p.category;
+    $('m-cat').hidden = $('m-basket').hidden = false;
     $('m-example').textContent = p.example;
     $('m-content').innerHTML = formatBody(p.body);
     syncModalBasketBtn();
@@ -924,6 +931,47 @@
     openBackdrop('modal-backdrop');
     $('m-body').scrollTop = 0;
     location.hash = p.num;
+  }
+
+  // Solution cards use the same detail view, in the green solution palette
+  function openSolution(id, list) {
+    const sol = S_BY[id];
+    if (!sol) return;
+    if (!sol.body) return openZoom(sImg(id), sol.title);
+    state.current = id;
+    const m = $('modal');
+    m.style.setProperty('--cat-bg', 'var(--sol-bg)');
+    m.style.setProperty('--cat-accent', 'var(--sol-accent)');
+    m.style.setProperty('--cat-ink', 'var(--sol-ink)');
+    $('m-img').src = sImg(id);
+    $('m-img').alt = sol.title;
+    $('m-num').textContent = `Solution card · Impact ${sol.impact} · No. ${sol.no}`;
+    $('m-title').textContent = sol.title;
+    $('m-desc').textContent = sol.description;
+    $('m-cat').hidden = $('m-basket').hidden = true;
+    $('m-example').textContent = sol.example;
+    $('m-content').innerHTML = formatBody(sol.body) + sourcesHtml(sol.sources);
+
+    const ids = list || filteredSolutions(state.view === 'solutions' ? state.search : '').map(x => x.id);
+    const idx = ids.indexOf(id);
+    const prev = idx > 0 ? S_BY[ids[idx - 1]] : null;
+    const next = idx !== -1 && idx < ids.length - 1 ? S_BY[ids[idx + 1]] : null;
+    $('m-prev').disabled = !prev;
+    $('m-next').disabled = !next;
+    $('m-prev').onclick = () => prev && openSolution(prev.id, list);
+    $('m-next').onclick = () => next && openSolution(next.id, list);
+    $('m-prev-title').textContent = prev ? prev.title : '';
+    $('m-next-title').textContent = next ? next.title : '';
+    $('m-counter').textContent = idx !== -1 ? `${idx + 1} / ${ids.length}` : '';
+
+    openBackdrop('modal-backdrop');
+    $('m-body').scrollTop = 0;
+    location.hash = id;
+  }
+  function sourcesHtml(sources) {
+    if (!sources || !sources.length) return '';
+    return '<h2>Sources</h2><ol class="sources">' + sources.map(x =>
+      `<li><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.title)}</a></li>`).join('') + '</ol>';
   }
 
   function openZoom(src, title) {
@@ -967,12 +1015,13 @@
 
   $('search').addEventListener('input', e => { state.search = e.target.value; render(); });
 
-  // ---------- Deep links: #05 opens a problem, #solutions / #board open a tab ----------
+  // ---------- Deep links: #05 opens a problem, #S10-01 opens a solution, #solutions / #board open a tab ----------
   function openFromHash() {
     const h = location.hash.replace('#', '');
     if (h === 'board') setView('basket');
     else if (h === 'solutions' || h === 'basket') setView(h);
     else if (P_BY[h]) openModal(h);
+    else if (S_BY[h]) openSolution(h);
   }
   $('tab-n-problems').textContent = PROBLEMS.length;
   $('tab-n-solutions').textContent = SOLUTIONS.length;
