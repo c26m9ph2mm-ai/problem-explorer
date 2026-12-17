@@ -314,8 +314,6 @@
   .b-more:hover { border-color: var(--fg-muted); color: var(--fg); background: #f8f9fb; }
   .b-none { font-size: 13px; color: var(--fg-dim); }
 
-  .visit-count { text-align: center; font-size: 12.5px; color: var(--fg-dim); margin-bottom: 14px; }
-
   /* Buy Balance */
   .buy { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; max-width: 980px; margin: 0 auto; align-items: start; }
   .buy-side { display: flex; flex-direction: column; gap: 18px; }
@@ -605,7 +603,6 @@
 </main>
 
 <footer class="affiliations">
-  <div class="visit-count" id="visit-count" hidden></div>
   <img src="assets/affiliations.webp" alt="SSi Lab (Sustainability and Social Innovation Lab) · LeNS Lab, IIT Guwahati, LeNS-India · Department of Design, Indian Institute of Technology Guwahati">
 </footer>
 
@@ -1245,20 +1242,6 @@
     gc.async = true;
     gc.src = 'https://gc.zgo.at/count.js';
     gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
-    // Show the visit count for this page in the footer. Needs "Allow adding visitor counts on your
-    // website" switched on in the GoatCounter settings; until then nothing is shown.
-    gc.onload = () => {
-      const path = (window.goatcounter.get_data() || {}).p || location.pathname;
-      fetch(`https://${GOATCOUNTER_CODE}.goatcounter.com/counter/${encodeURIComponent(path)}.json`)
-        .then(r => r.ok ? r.json() : Promise.reject())
-        .then(d => {
-          if (!d.count) return;
-          const el = document.getElementById('visit-count');
-          el.textContent = `${d.count} ${d.count === '1' ? 'visit' : 'visits'} to this page`;
-          el.hidden = false;
-        })
-        .catch(() => {});
-    };
     document.body.appendChild(gc);
   }
 </script>
