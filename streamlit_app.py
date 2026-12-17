@@ -182,7 +182,7 @@ if "search" not in st.session_state:
 if "category" not in st.session_state:
     st.session_state.category = "All"
 if "basket" not in st.session_state:
-    # problem num -> list of attached solution ids (kept for this session)
+    # The Balance Board: problem num -> list of attached solution ids (kept for this session)
     st.session_state.basket = {}
 basket = st.session_state.basket
 
@@ -206,7 +206,7 @@ def toggle_basket(num: str):
 
 
 def basket_button(num: str, key: str):
-    label = "✓ In basket" if num in basket else "+ Add to basket"
+    label = "✓ On board" if num in basket else "+ Add to board"
     if st.button(label, key=key, width="stretch"):
         toggle_basket(num)
         st.rerun()
@@ -230,13 +230,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-VIEWS = ["Problem cards", "Solution cards", "Basket"]
+VIEWS = ["Problem cards", "Solution cards", "Balance Board"]
 view = st.radio(
     "View",
     VIEWS,
     horizontal=True,
     label_visibility="collapsed",
-    format_func=lambda v: f"{v} ({len(basket)})" if v == "Basket" else v,
+    format_func=lambda v: f"{v} ({len(basket)})" if v == "Balance Board" else v,
 )
 
 # ---------------- filter controls ----------------
@@ -269,9 +269,9 @@ if view == "Solution cards":
             for ci, s in enumerate(group[row_start : row_start + 5]):
                 cols[ci].image(str(CARDS_DIR / "solutions" / f"{s['id']}.webp"), width="stretch")
 
-elif view == "Basket":
+elif view == "Balance Board":
     if not basket:
-        st.info("Your basket is empty. Add problem cards to the basket, then attach solution cards to each one.")
+        st.info("Your Balance Board is empty. Add problem cards to the board, then attach solution cards to each one.")
     else:
         n_sol = sum(len(v) for v in basket.values())
         p_imp = sum(PROB_BY[n]["impact"] for n in basket)

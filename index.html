@@ -416,7 +416,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab" data-view="problems">Problem cards <span class="badge" id="tab-n-problems"></span></button>
     <button class="tab" data-view="solutions">Solution cards <span class="badge" id="tab-n-solutions"></span></button>
-    <button class="tab" data-view="basket">Basket <span class="badge" id="tab-n-basket">0</span></button>
+    <button class="tab" data-view="basket">Balance Board <span class="badge" id="tab-n-basket">0</span></button>
   </nav>
 </header>
 
@@ -532,7 +532,7 @@
 
   let state = { view: 'problems', search: '', category: 'All', current: null, picking: null };
 
-  // ---------- Basket (kept in this browser) ----------
+  // ---------- Balance Board (called "basket" in the code; kept in this browser) ----------
   // basket = [{ num: '05', solutions: ['S10-03', ...] }, ...]
   const STORE_KEY = 'problem-explorer-basket-v1';
   let basket = [];
@@ -554,7 +554,7 @@
     render();
     if (state.current === num) syncModalBasketBtn();
   }
-  function basketBtnLabel(num) { return inBasket(num) ? '✓ In basket' : '+ Add to basket'; }
+  function basketBtnLabel(num) { return inBasket(num) ? '✓ On board' : '+ Add to board'; }
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
@@ -670,10 +670,10 @@
   // ---------- Basket ----------
   function renderBasket() {
     const el = $('basket');
-    $('counter').textContent = `${basket.length} in basket`;
+    $('counter').textContent = `${basket.length} on the Balance Board`;
     if (!basket.length) {
-      el.innerHTML = `<div class="empty"><h2>Your basket is empty</h2>
-        <p>Add problem cards to the basket, then attach solution cards to each one.</p>
+      el.innerHTML = `<div class="empty"><h2>Your Balance Board is empty</h2>
+        <p>Add problem cards to the board, then attach solution cards to each one.</p>
         <button class="btn plain" id="b-browse">Browse problem cards</button></div>`;
       $('b-browse').onclick = () => setView('problems');
       return;
@@ -685,9 +685,9 @@
         <div class="summary"><b>${basket.length}</b> problem ${basket.length === 1 ? 'card' : 'cards'} (impact <b>${pImpact}</b>)
           · <b>${nSol}</b> solution ${nSol === 1 ? 'card' : 'cards'} attached (impact <b>${sImpact}</b>)</div>
         <button class="btn plain" id="b-copy">Copy as text</button>
-        <button class="btn danger" id="b-clear">Empty basket</button>
+        <button class="btn danger" id="b-clear">Clear board</button>
       </div>`;
-    $('b-clear').onclick = () => { if (confirm('Remove all cards from the basket?')) { basket = []; saveBasket(); render(); } };
+    $('b-clear').onclick = () => { if (confirm('Remove all cards from the Balance Board?')) { basket = []; saveBasket(); render(); } };
     $('b-copy').onclick = e => copySummary(e.target);
 
     basket.forEach(b => {
@@ -881,10 +881,11 @@
 
   $('search').addEventListener('input', e => { state.search = e.target.value; render(); });
 
-  // ---------- Deep links: #05 opens a problem, #solutions / #basket open a tab ----------
+  // ---------- Deep links: #05 opens a problem, #solutions / #board open a tab ----------
   function openFromHash() {
     const h = location.hash.replace('#', '');
-    if (h === 'solutions' || h === 'basket') setView(h);
+    if (h === 'board') setView('basket');
+    else if (h === 'solutions' || h === 'basket') setView(h);
     else if (P_BY[h]) openModal(h);
   }
   $('tab-n-problems').textContent = PROBLEMS.length;
