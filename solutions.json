@@ -988,24 +988,24 @@
     "impact": 30,
     "no": 10,
     "description": "Grant users permission to use the solution while the brand retains ownership",
-    "example": "MUD Jeans: Lease A Jeans",
-    "body": "Dutch denim brand MUD Jeans let customers lease jeans for a monthly fee while the company kept responsibility for the material. It is one of the best known attempts at rental in fashion, and its closure in 2026 makes it an honest test of the strategy.\n\n## How it works\n• Customers paid a monthly fee, most recently 9.95 euros, for 12 months.\n• After a year they could keep the jeans, swap them for a new pair or send them back; returned pairs were recycled or upcycled and the customer received a discount on the next lease.\n• Old jeans of at least 96 percent cotton are accepted for recycling, feeding fibre back into new denim.\n\n## Evidence of impact\n• A European Commission case study, citing the company's sustainability report, says 90 percent of MUD's jeans contain post-consumer recycled cotton.\n• The company reports saving 24,108 jeans from landfill and incineration in 2023.\n• MUD has been a certified B Corp since 2015, and the lease concept brought circular denim wide attention.\n\n## Limits and trade-offs\n• The lease was paused in 2016 because of the administrative complexity of the model.\n• In May 2026 MUD announced it was ending Lease A Jeans, concluding after years of testing that it does not work at larger scale; existing leases run until June 2027, and the brand is shifting to repair, resale and recycling.\n• Because customers could keep the jeans after 12 months, the brand's ownership was partial, closer to instalment purchase with a return incentive.\n\nFor designers, rental needs reverse logistics, tracking and reconditioning to be designed as carefully as the product, and it may not suit low-cost personal items.",
+    "example": "Zipcar Car Sharing",
+    "body": "Zipcar, founded in 2000 by Antje Danielson and Robin Chase in Cambridge, Massachusetts, lets members book cars by the hour or day while the company keeps ownership of the fleet. It is a clear case of selling access to a product instead of the product itself.\n\n## How it works\n• Members join for a fee, reserve a nearby car through an app, and unlock it themselves; the car returns to its parking bay for the next member.\n• The hourly or daily rate bundles fuel, insurance and maintenance, so the brand carries the costs and risks of ownership.\n• Because one car serves many members, the company has a direct interest in keeping each vehicle in use and in good repair.\n\n## Evidence of impact\n• By late 2012 Zipcar had about 767,000 members and 11,000 cars; in 2016 it reported 1 million members in 500 cities across nine countries.\n• Avis Budget Group bought the company in March 2013 for about US$500 million.\n• A North American study of carsharing members led by Elliot Martin and Susan Shaheen estimated that each shared car replaced 9 to 13 private vehicles, counting cars sold and purchases postponed.\n• Later work from the same research group found smaller effects, with member households driving 6 to 16 percent less on average.\n\n## Limits and trade-offs\n• The model is hard to run profitably: Zipcar ended its UK service in early 2026, affecting a reported 650,000 drivers, with its owner citing the need to improve returns.\n• The vehicle-replacement figures rely on member surveys and cover carsharing in general, not Zipcar alone.\n• Rental works best in dense cities with good public transport; where a car is needed daily, access by the hour can cost more than owning.\n\nFor designers, rental shifts the incentive to the brand to make products durable and heavily used, but the service only lasts if the economics work in each city.",
     "sources": [
       {
-        "title": "RetailDetail: Mud Jeans discontinues Lease A Jeans",
-        "url": "https://www.retaildetail.eu/?p=43261"
+        "title": "NBC News: Zipcar timeline, from business idea to IPO to $500 million buyout",
+        "url": "https://www.nbcnews.com/news/amp/wbna50374800"
       },
       {
-        "title": "MUD Jeans: Lease A Jeans",
-        "url": "https://mudjeans.eu/pages/lease-a-jeans-mud-jeans"
+        "title": "Wikipedia: Zipcar",
+        "url": "https://en.wikipedia.org/wiki/Zipcar"
       },
       {
-        "title": "European Commission: How a circularity business model can drive product innovation, MUD Jeans",
-        "url": "https://transition-pathways.europa.eu/textiles/best-practices/how-circularity-business-model-can-drive-product-innovation-case-mud-jeans"
+        "title": "Martin and Shaheen (UC Berkeley): impact of carsharing on household vehicle holdings",
+        "url": "https://escholarship.org/content/qt3cb8s41n/qt3cb8s41n.pdf"
       },
       {
-        "title": "Ethos: The brand that brought fashion leasing to market is now moving to resale",
-        "url": "https://the-ethos.co/mud-jeans-lease-a-jeans-reloved-resale/"
+        "title": "BusinessGreen: 'A major loss': Zipcar ceases UK operations",
+        "url": "https://www.businessgreen.com/news/4524378/major-loss-zipcar-ceases-uk-operations"
       }
     ]
   },
