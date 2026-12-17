@@ -283,8 +283,21 @@
   }
   .b-sol-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
   .b-sol-label { flex: 1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sol-ink); }
-  .b-sols { display: flex; flex-wrap: wrap; gap: 10px; }
-  .b-sol { position: relative; width: 128px; }
+  .b-sols { display: flex; flex-direction: column; gap: 14px; }
+  .b-sol-row { display: flex; gap: 14px; align-items: flex-start; }
+  .b-sol-row + .b-sol-row { border-top: 1px dashed var(--sol-accent); padding-top: 14px; }
+  .b-sol { position: relative; flex: 0 0 128px; width: 128px; }
+  .b-sol-notes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .b-sol-title { font-size: 14px; font-weight: 700; color: var(--sol-ink); }
+  .b-note label { display: block; font-size: 12.5px; font-weight: 600; color: var(--fg-muted); margin-bottom: 3px; }
+  .b-note textarea {
+    width: 100%; box-sizing: border-box; resize: vertical;
+    font: inherit; font-size: 13.5px; line-height: 1.45; color: var(--fg);
+    background: #fff; border: 1px solid var(--cat-accent); border-radius: 8px; padding: 7px 9px;
+  }
+  .b-note textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--cat-bg); }
+  .b-note textarea::placeholder { color: #9aa5b1; font-style: italic; }
+  @media (max-width: 520px) { .b-sol-row { flex-direction: column; } }
   .b-sol img { width: 100%; display: block; border-radius: 4.5% / 3.3%; cursor: pointer; }
   .b-sol .x {
     position: absolute; top: -7px; right: -7px;
@@ -369,6 +382,7 @@
   .modal-content ul { list-style: none; margin-bottom: 12px; }
   .modal-content li { position: relative; padding-left: 18px; margin-bottom: 6px; font-size: 14.5px; }
   .modal-content li::before { content: "›"; position: absolute; left: 0; color: var(--cat-ink); font-weight: 700; }
+  .modal-content .sources-note { font-size: 12.5px; color: var(--fg-dim); font-style: italic; margin-bottom: 8px; }
   .modal-content ol.sources { margin: 0 0 12px 20px; font-size: 13.5px; }
   .modal-content ol.sources li { padding-left: 2px; margin-bottom: 4px; }
   .modal-content ol.sources li::before { content: none; }
@@ -590,13 +604,13 @@
   let state = { view: 'problems', search: '', category: 'All', current: null, picking: null };
 
   // ---------- Balance Board (called "basket" in the code; kept in this browser) ----------
-  // basket = [{ num: '05', solutions: ['S10-03', ...] }, ...]
+  // basket = [{ num: '05', reason: '', solutions: ['S10-03', ...], notes: { 'S10-03': { desc: '', risks: '' } } }, ...]
   const STORE_KEY = 'problem-explorer-basket-v1';
   let basket = [];
   try {
     basket = (JSON.parse(localStorage.getItem(STORE_KEY)) || [])
       .filter(b => P_BY[b.num])
-      .map(b => ({ num: b.num, solutions: (b.solutions || []).filter(id => S_BY[id]) }));
+      .map(b => ({ num: b.num, reason: b.reason || '', solutions: (b.solutions || []).filter(id => S_BY[id]), notes: b.notes || {} }));
   } catch (e) { /* storage unavailable (e.g. embedded): basket lasts for this visit only */ }
   function saveBasket() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(basket)); } catch (e) {}
@@ -606,7 +620,7 @@
   const inBasket = num => basket.some(b => b.num === num);
   function toggleBasket(num) {
     if (inBasket(num)) basket = basket.filter(b => b.num !== num);
-    else basket.push({ num, solutions: [] });
+    else basket.push({ num, reason: '', solutions: [], notes: {} });
     saveBasket();
     render();
     if (state.current === num) syncModalBasketBtn();
@@ -766,14 +780,31 @@
             </div>
             <button class="btn danger" data-act="remove">Remove</button>
           </div>
+          <div class="b-note">
+            <label for="reason-${p.num}">Why did you select this problem card?</label>
+            <textarea id="reason-${p.num}" data-note="reason" rows="2" placeholder="How does this problem show up in your problem statement?">${escapeHtml(b.reason)}</textarea>
+          </div>
           <div class="b-sol-box">
             <div class="b-sol-head">
               <span class="b-sol-label">Solution cards (${b.solutions.length}) · problem impact ${p.impact} · solution impact ${sImp}</span>
               <button class="btn on" data-act="pick">+ Attach solution cards</button>
             </div>
             <div class="b-sols">${b.solutions.length ? b.solutions.map(id => `
-              <div class="b-sol"><img src="${sImg(id)}" alt="${escapeHtml(S_BY[id].title)}" title="${escapeHtml(S_BY[id].title)}: ${escapeHtml(S_BY[id].description)}" data-zoom="${id}">
-                <button class="x" data-detach="${id}" aria-label="Remove ${escapeHtml(S_BY[id].title)}">✕</button></div>`).join('')
+              <div class="b-sol-row">
+                <div class="b-sol"><img src="${sImg(id)}" alt="${escapeHtml(S_BY[id].title)}" title="${escapeHtml(S_BY[id].title)}: ${escapeHtml(S_BY[id].description)}" data-zoom="${id}">
+                  <button class="x" data-detach="${id}" aria-label="Remove ${escapeHtml(S_BY[id].title)}">✕</button></div>
+                <div class="b-sol-notes">
+                  <div class="b-sol-title">${escapeHtml(S_BY[id].title)} · impact ${S_BY[id].impact}</div>
+                  <div class="b-note">
+                    <label for="desc-${p.num}-${id}">Solution description</label>
+                    <textarea id="desc-${p.num}-${id}" data-note="desc" data-sol="${id}" rows="3" placeholder="How would this solution address the problem in your case?">${escapeHtml((b.notes[id] || {}).desc || '')}</textarea>
+                  </div>
+                  <div class="b-note">
+                    <label for="risks-${p.num}-${id}">New problems this solution might create</label>
+                    <textarea id="risks-${p.num}-${id}" data-note="risks" data-sol="${id}" rows="2" placeholder="What new problems could arise if this solution is adopted?">${escapeHtml((b.notes[id] || {}).risks || '')}</textarea>
+                  </div>
+                </div>
+              </div>`).join('')
               : '<div class="b-none">No solution cards attached yet.</div>'}</div>
           </div>
         </div>`;
@@ -782,7 +813,12 @@
       item.querySelector('[data-act="pick"]').onclick = () => openPicker(p.num);
       item.querySelectorAll('[data-zoom]').forEach(i => { i.onclick = () => openSolution(i.dataset.zoom, b.solutions); });
       item.querySelectorAll('[data-detach]').forEach(x => { x.onclick = () => {
-        b.solutions = b.solutions.filter(id => id !== x.dataset.detach); saveBasket(); render();
+        b.solutions = b.solutions.filter(id => id !== x.dataset.detach); delete b.notes[x.dataset.detach]; saveBasket(); render();
+      }; });
+      item.querySelectorAll('[data-note]').forEach(t => { t.oninput = () => {
+        if (t.dataset.note === 'reason') b.reason = t.value;
+        else (b.notes[t.dataset.sol] = b.notes[t.dataset.sol] || {})[t.dataset.note] = t.value;
+        saveBasket();
       }; });
       el.appendChild(item);
     });
@@ -824,8 +860,14 @@
   function copySummary(btn) {
     const text = (statementText() ? statementText() + '\n\n' : '') + basket.map(b => {
       const p = P_BY[b.num];
-      const sols = b.solutions.map(id => `  - ${S_BY[id].title} (impact ${S_BY[id].impact}): ${S_BY[id].description}`);
+      const sols = b.solutions.map(id => {
+        const n = b.notes[id] || {};
+        return `  - ${S_BY[id].title} (impact ${S_BY[id].impact}): ${S_BY[id].description}`
+          + ((n.desc || '').trim() ? `\n    Solution description: ${n.desc.trim()}` : '')
+          + ((n.risks || '').trim() ? `\n    Possible new problems: ${n.risks.trim()}` : '');
+      });
       return `Problem ${p.num}: ${p.title} (impact ${p.impact})\n  ${p.description}\n  Example: ${p.example}\n`
+        + (b.reason.trim() ? `  Reason for selecting: ${b.reason.trim()}\n` : '')
         + (sols.length ? '  Solutions:\n' + sols.join('\n') : '  Solutions: none attached');
     }).join('\n\n');
     const done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy as text'; }, 1500); };
@@ -911,7 +953,7 @@
     $('m-cat').textContent = p.category;
     $('m-cat').hidden = $('m-basket').hidden = false;
     $('m-example').textContent = p.example;
-    $('m-content').innerHTML = formatBody(p.body);
+    $('m-content').innerHTML = formatBody(p.body) + sourcesHtml(p.sources, p.sources_kind);
     syncModalBasketBtn();
     $('m-basket').onclick = () => toggleBasket(num);
 
@@ -968,9 +1010,14 @@
     $('m-body').scrollTop = 0;
     location.hash = id;
   }
-  function sourcesHtml(sources) {
+  const SOURCE_NOTES = {
+    verified: 'These sources support the figures checked in the December 2026 fact-check. Other claims in this case study are not individually sourced.',
+    background: 'Background reading on this topic. The figures in this case study are not individually sourced.'
+  };
+  function sourcesHtml(sources, kind) {
     if (!sources || !sources.length) return '';
-    return '<h2>Sources</h2><ol class="sources">' + sources.map(x =>
+    const note = SOURCE_NOTES[kind] ? `<p class="sources-note">${SOURCE_NOTES[kind]}</p>` : '';
+    return '<h2>Sources</h2>' + note + '<ol class="sources">' + sources.map(x =>
       `<li><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.title)}</a></li>`).join('') + '</ol>';
   }
 

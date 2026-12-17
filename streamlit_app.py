@@ -188,6 +188,9 @@ basket = st.session_state.basket
 for _k in ("st_problem", "st_unit", "st_current", "st_unused"):
     # re-assigning keeps the problem statement when its inputs are off screen in other views
     st.session_state[_k] = st.session_state.get(_k, "")
+for _k in [k for k in st.session_state if isinstance(k, str) and k.startswith(("why_", "soldesc_", "solrisk_"))]:
+    # same for the notes written on the Balance Board
+    st.session_state[_k] = st.session_state[_k]
 
 
 def open_problem(num: str):
@@ -349,6 +352,12 @@ elif view == "Balance Board":
                 if r_col.button("Remove", key=f"rm_{num}", width="stretch"):
                     del basket[num]
                     st.rerun()
+                st.text_area(
+                    "Why did you select this problem card?",
+                    key=f"why_{num}",
+                    height=70,
+                    placeholder="How does this problem show up in your problem statement?",
+                )
                 chosen = st.multiselect(
                     "Attach solution cards",
                     [s["id"] for s in SOLUTIONS],
@@ -360,10 +369,23 @@ elif view == "Balance Board":
                 if chosen != basket[num]:
                     basket[num] = chosen
                     st.rerun()
-                if chosen:
-                    cols = st.columns(6, gap="small")
-                    for i, sid in enumerate(chosen):
-                        cols[i % 6].image(str(CARDS_DIR / "solutions" / f"{sid}.webp"), width="stretch")
+                for sid in chosen:
+                    sc_img, sc_notes = st.columns([1, 5])
+                    sc_img.image(str(CARDS_DIR / "solutions" / f"{sid}.webp"), width="stretch")
+                    with sc_notes:
+                        st.markdown(f"**{SOL_BY[sid]['title']}** · impact {SOL_BY[sid]['impact']}")
+                        st.text_area(
+                            "Solution description",
+                            key=f"soldesc_{num}_{sid}",
+                            height=80,
+                            placeholder="How would this solution address the problem in your case?",
+                        )
+                        st.text_area(
+                            "New problems this solution might create",
+                            key=f"solrisk_{num}_{sid}",
+                            height=70,
+                            placeholder="What new problems could arise if this solution is adopted?",
+                        )
 
 elif st.session_state.current is None:
     # --- GRID VIEW ---
@@ -473,6 +495,15 @@ else:
     st.markdown('<div class="detail-body">', unsafe_allow_html=True)
     st.markdown(markdown_body(p["body"]))
     st.markdown("</div>", unsafe_allow_html=True)
+    if p.get("sources"):
+        st.markdown("## Sources")
+        st.caption(
+            "These sources support the figures checked in the December 2026 fact-check. "
+            "Other claims in this case study are not individually sourced."
+            if p.get("sources_kind") == "verified"
+            else "Background reading on this topic. The figures in this case study are not individually sourced."
+        )
+        st.markdown("\n".join(f"1. [{x['title']}]({x['url']})" for x in p["sources"]))
 
 # ---------------- affiliations ----------------
 st.markdown("<hr style='margin:32px 0 16px;border-color:#e4e7eb'>", unsafe_allow_html=True)
