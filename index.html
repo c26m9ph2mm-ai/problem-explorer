@@ -1233,5 +1233,17 @@
   });
 </script>
 <div id="print-root" aria-hidden="true"></div>
+<script>
+  // Visitor counting with GoatCounter (no cookies). Put the site code chosen at goatcounter.com
+  // between the quotes, e.g. 'balance-explorer' for balance-explorer.goatcounter.com. Empty = counting off.
+  const GOATCOUNTER_CODE = '';
+  if (GOATCOUNTER_CODE && location.protocol.startsWith('http')) {
+    const gc = document.createElement('script');
+    gc.async = true;
+    gc.src = 'https://gc.zgo.at/count.js';
+    gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+    document.body.appendChild(gc);
+  }
+</script>
 </body>
 </html>
